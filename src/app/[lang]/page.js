@@ -9,59 +9,35 @@ import Image from 'next/image';
 import { Link } from '@/src/i18n/navigation';
 import styles from './home-community.module.css';
 
-const allies = [
+const acsChapters = [
   {
-    "logo": "annsullivan.png",
-    "name": "Centro Ann Sullivan"
+    logo: 'uni.png',
+    nameKey: 'uni',
+    fallbackName: 'ACS UNI',
   },
   {
-    "logo": "cerseufqiq.png",
-    "name": "CERSEU FQIQ"
+    logo: 'pucp.png',
+    nameKey: 'pucp',
+    fallbackName: 'ACS PUCP',
   },
   {
-    "logo": "copeiq.png",
-    "name": "COPEIQ"
+    logo: 'peru.png',
+    nameKey: 'peru',
+    fallbackName: 'ACS Perú',
   },
-  {
-    "logo": "goodyear.png",
-    "name": "Goodyear"
-  },
-  {
-    "logo": "inaquia.png",
-    "name": "Inaquia"
-  },
-  {
-    "logo": "koalysion.png",
-    "name": "Koalysion"
-  },
-  {
-    "logo": "Logo_Apitec.png",
-    "name": "APITEC"
-  },
-  {
-    "logo": "merck.png",
-    "name": "Merck"
-  },
-  {
-    "logo": "peru.png",
-    "name": "ACS Perú"
-  },
-  {
-    "logo": "pucp.png",
-    "name": "ACS PUCP"
-  },
-  {
-    "logo": "spinqlatam.png",
-    "name": "SpinQ LATAM"
-  },
-  {
-    "logo": "testycontrol.png",
-    "name": "Test y Control"
-  },
-  {
-    "logo": "uni.png",
-    "name": "ACS UNI"
-  }
+];
+
+const companyAllies = [
+  { logo: 'annsullivan.png', name: 'Centro Ann Sullivan' },
+  { logo: 'cerseufqiq.png', name: 'CERSEU FQIQ' },
+  { logo: 'copeiq.png', name: 'COPEIQ' },
+  { logo: 'goodyear.png', name: 'Goodyear' },
+  { logo: 'inaquia.png', name: 'Inaquia' },
+  { logo: 'koalysion.png', name: 'Koalysion' },
+  { logo: 'Logo_Apitec.png', name: 'APITEC' },
+  { logo: 'merck.png', name: 'Merck' },
+  { logo: 'spinqlatam.png', name: 'SpinQ LATAM' },
+  { logo: 'testycontrol.png', name: 'Test y Control' },
 ];
 
 export default async function HomePage({ params }) {
@@ -165,23 +141,45 @@ export default async function HomePage({ params }) {
               alt="American Chemical Society"
             />
           </div>
-          <div className={styles.alliesViewport}>
-            <div className={styles.alliesTrack}>
-              {[0, 1].map(copy => (
-                <ul className={styles.alliesRow} key={copy} aria-hidden={copy === 1 ? true : undefined}>
-                  {allies.map(({ logo, name }) => (
-                    <li key={logo}>
-                      <Image
-                        src={`/assets/img/aliados/${logo}`}
-                        width={320}
-                        height={180}
-                        sizes="(max-width: 600px) 160px, 220px"
-                        alt={copy === 0 ? name : ''}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ))}
+          {/* Capítulos Aliados ACS (cuadrícula fija de 3) */}
+          <ul className={styles.chapterList}>
+            {acsChapters.map(({ logo, nameKey, fallbackName }) => (
+              <li key={logo}>
+                <Image
+                  src={`/assets/img/aliados/${logo}`}
+                  width={320}
+                  height={180}
+                  sizes="(max-width: 64rem) 80vw, 320px"
+                  alt={t(`chapterNames.${nameKey}`) || fallbackName}
+                />
+              </li>
+            ))}
+          </ul>
+
+          {/* Empresas e Instituciones Aliadas (carrusel continuo) */}
+          <div className={styles.companyAlliesBlock}>
+            <div className={styles.companyAlliesHeader}>
+              <h3 id="company-allies-title">{t('companyAlliesTitle')}</h3>
+            </div>
+
+            <div className={styles.alliesViewport}>
+              <div className={styles.alliesTrack}>
+                {[0, 1].map(copy => (
+                  <ul className={styles.alliesRow} key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                    {companyAllies.map(({ logo, name }) => (
+                      <li key={logo}>
+                        <Image
+                          src={`/assets/img/aliados/${logo}`}
+                          width={320}
+                          height={180}
+                          sizes="(max-width: 600px) 160px, 220px"
+                          alt={copy === 0 ? name : ''}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
             </div>
           </div>
         </div>

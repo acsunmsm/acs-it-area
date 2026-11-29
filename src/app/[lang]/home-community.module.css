@@ -307,29 +307,44 @@
 .accreditationDocument { display: block; padding: .7rem; background: #f6f5ff; border: 1px solid #dbd9e5; }
 .accreditationDocument img { display: block; width: 100%; height: auto; }
 .accreditationDocument:focus-visible { outline: 3px solid #412bfd; outline-offset: 5px; }
-.alliesInner .chapterList { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 1rem; gap: 1rem; }
-.chapterList li { min-width: 0; padding: 1rem; }
-.chapterList li + li { border: 0; }
-.chapterList img { width: 100%; height: 130px; object-fit: contain; }
-@media (max-width: 64rem) {
-  .alliesInner { display: block; }
-  .alliesInner .chapterList { margin-top: 2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.companyAlliesBlock {
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
 }
+
+.companyAlliesHeader {
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+}
+
+.companyAlliesHeader h3 {
+  font-family: 'Stolzl', sans-serif;
+  font-size: clamp(1.4rem, 2.3vw, 1.95rem);
+  font-weight: 500;
+  color: #191937;
+  letter-spacing: -0.035em;
+  margin: 0 0 0.4rem;
+}
+
+.companyAlliesHeader p {
+  font-family: 'Stolzl', sans-serif;
+  font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+  font-weight: 300;
+  color: #555068;
+  margin: 0;
+  max-width: 65ch;
+  line-height: 1.6;
+}
+
 @media (max-width: 50rem) {
   .accreditationInner { grid-template-columns: minmax(0, 1fr); }
   .accreditationDocument { width: min(100%, 340px); justify-self: center; }
 }
-@media (max-width: 38rem) {
-  .alliesInner .chapterList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .5rem; }
-  .chapterList li { padding: .6rem; }
-  .chapterList img { height: 100px; }
-}
 
 .alliesViewport {
   overflow: hidden;
-  margin-top: clamp(1.75rem, 3.5vw, 3.25rem);
+  margin-top: 1rem;
   background: #fff;
   border-block: 1px solid #dbd9e5;
+  border-radius: 8px;
 }
 .alliesTrack {
   display: flex;
