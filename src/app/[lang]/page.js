@@ -9,10 +9,59 @@ import Image from 'next/image';
 import { Link } from '@/src/i18n/navigation';
 import styles from './home-community.module.css';
 
-const alliedChapters = [
-  { key: 'uni', logo: 'UNInew.svg', width: 1156, height: 108 },
-  { key: 'pucp', logo: 'PUCPnew.svg', width: 1196, height: 108 },
-  { key: 'peru', logo: 'PERUnew.svg', width: 1011, height: 103 },
+const allies = [
+  {
+    "logo": "annsullivan.png",
+    "name": "Centro Ann Sullivan"
+  },
+  {
+    "logo": "cerseufqiq.png",
+    "name": "CERSEU FQIQ"
+  },
+  {
+    "logo": "copeiq.png",
+    "name": "COPEIQ"
+  },
+  {
+    "logo": "goodyear.png",
+    "name": "Goodyear"
+  },
+  {
+    "logo": "inaquia.png",
+    "name": "Inaquia"
+  },
+  {
+    "logo": "koalysion.png",
+    "name": "Koalysion"
+  },
+  {
+    "logo": "Logo_Apitec.png",
+    "name": "APITEC"
+  },
+  {
+    "logo": "merck.png",
+    "name": "Merck"
+  },
+  {
+    "logo": "peru.png",
+    "name": "ACS Perú"
+  },
+  {
+    "logo": "pucp.png",
+    "name": "ACS PUCP"
+  },
+  {
+    "logo": "spinqlatam.png",
+    "name": "SpinQ LATAM"
+  },
+  {
+    "logo": "testycontrol.png",
+    "name": "Test y Control"
+  },
+  {
+    "logo": "uni.png",
+    "name": "ACS UNI"
+  }
 ];
 
 export default async function HomePage({ params }) {
@@ -58,7 +107,7 @@ export default async function HomePage({ params }) {
           </div>
           <figure className={styles.workshop}>
             <Image
-              src="/assets/img/bienvenida-taller.webp"
+              src="/assets/img/fondosinicio/WhatsApp Image 2026-10-11 at 7.48.29 PM.jpeg"
               width={1280}
               height={720}
               sizes="(max-width: 800px) 88vw, (max-width: 1380px) 48vw, 650px"
@@ -86,6 +135,18 @@ export default async function HomePage({ params }) {
         </div>
       </section>
 
+      <section className={styles.accreditation} aria-labelledby="accreditation-title">
+        <div className={styles.accreditationInner}>
+          <div>
+            <h2 id="accreditation-title">{t('accreditationTitle')}</h2>
+            <p>{t('accreditationText')}</p>
+          </div>
+          <a className={styles.accreditationDocument} href="/assets/img/Senaju.jpg" target="_blank" rel="noopener noreferrer" aria-label={t('accreditationAlt')}>
+            <Image src="/assets/img/Senaju.jpg" width={1241} height={1755} sizes="(max-width: 800px) 78vw, 340px" alt={t('accreditationAlt')} />
+          </a>
+        </div>
+      </section>
+
       {/* Reconocimientos Internacionales & Premios */}
       <AwardsSection />
 
@@ -104,18 +165,25 @@ export default async function HomePage({ params }) {
               alt="American Chemical Society"
             />
           </div>
-          <ul className={styles.chapterList}>
-            {alliedChapters.map(({ key, logo, width, height }) => (
-              <li key={key}>
-                <Image
-                  src={`/assets/img/${logo}`}
-                  width={width}
-                  height={height}
-                  alt={t(`chapterNames.${key}`)}
-                />
-              </li>
-            ))}
-          </ul>
+          <div className={styles.alliesViewport}>
+            <div className={styles.alliesTrack}>
+              {[0, 1].map(copy => (
+                <ul className={styles.alliesRow} key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                  {allies.map(({ logo, name }) => (
+                    <li key={logo}>
+                      <Image
+                        src={`/assets/img/aliados/${logo}`}
+                        width={320}
+                        height={180}
+                        sizes="(max-width: 600px) 160px, 220px"
+                        alt={copy === 0 ? name : ''}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
       <Footer />

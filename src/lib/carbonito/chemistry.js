@@ -15,7 +15,7 @@ export function elementAnswer(question, lang, previous) {
   const prior = previous?.topic?.startsWith('element-') && properties.test(q) && /^(y |and |su |its |what is its |cual es su )/.test(q)
     ? elements.find(e => 'element-' + e.symbol === previous.topic) : null;
   const row = lookup ? elements.find(e => e.number === +lookup[1]) : byName || bySymbol || prior;
-  if (!row || !(properties.test(q) || words.length === 1 || /^(que es (el |la )?|what is (the )?)[\p{L}]+$/u.test(q))) return null;
+  if (!row || !(byName || properties.test(q) || words.length === 1 || /^(que es (el |la )?|what is (the )?)[\p{L}]+$/u.test(q))) return null;
   const es = lang === 'es';
   const facts = es ? ['Número atómico: ' + row.number, 'Masa atómica: ' + row.mass + ' u'] :
     ['Atomic number: ' + row.number, 'Atomic mass: ' + row.mass + ' u'];

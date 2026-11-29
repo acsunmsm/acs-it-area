@@ -6,7 +6,7 @@ const ordinalWords = [/\b(primero|primera|primer|first|1)\b/, /\b(segundo|segund
 const past = /\b(pasados?|pasadas?|anterior(?:es)?|realizaron|hubo|hicieron|ultimos?|ultimas?|past|previous|held|last event)\b/;
 const listing = /\b(proxim\w*|upcoming|next|hoy|today|manana|tomorrow|esta semana|this week|este mes|this month|pasad\w*|previous|past|novedades|latest|recientes)\b/;
 export const liveKind = q => /\b(noticias?|news|articles?|novedades)\b/.test(q) ? 'news'
-  : /\b(eventos?|events?|talleres|taller|workshops?|charlas?|talks?|actividades|activities|conferencias?|seminarios?)\b/.test(q) ? 'events' : null;
+  : /\b(eventos?|events?|talleres|taller|workshops?|charlas?|talks?|actividad|actividades|activity|activities|conferencias?|conferences?|seminarios?|seminars?|ponencias?|congresos?)\b/.test(q) ? 'events' : null;
 
 export function isReference(q) {
   return ordinalWords.some(re => re.test(q)) || followup.test(q) || listing.test(q) || /\b(cuentame mas|tell me more|amplia|mas informacion)\b/.test(q);

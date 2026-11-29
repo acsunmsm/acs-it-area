@@ -106,3 +106,25 @@ test('optional model can select only a published answer',async () => {
   }
 });
 
+
+for (const [question, topic] of [
+  ['Dime los datos del calcio', 'element-Ca'],
+  ['Hola, cuéntame sobre el hidrógeno por favor', 'element-H'],
+  ['Me interesa conocer el hierro', 'element-Fe'],
+  ['Explícame el calcio, por favor.', 'element-Ca'],
+]) test(question, async () => assert.equal((await ask(question)).context.topic, topic));
+
+test('English element names work inside sentences', async () => {
+  assert.equal((await ask('Please tell me about calcium', {lang:'en'})).context.topic, 'element-Ca');
+});
+
+test('element names must be complete words', async () => {
+  assert.notEqual((await ask('Quiero información sobre calcificado')).context.topic, 'element-Ca');
+});
+
+test('event requests work inside conversational sentences', async () => {
+  for (const question of ['Hola, dime los eventos que tienen por favor', 'Me gustaría conocer alguna actividad próxima', 'Cuéntame sobre el taller de cromatografía']) {
+    assert.equal((await ask(question)).context.topic, 'events');
+  }
+  assert.deepEqual((await ask('Dime los datos de la visita a Goodyear por favor')).context.ids, ['3']);
+});

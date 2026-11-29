@@ -68,6 +68,9 @@
     "description": "If you see this message in English, localization works."
   },
   "homePage": {
+    "accreditationAlt": "ACS UNMSM SENAJU accreditation — view the full document",
+    "accreditationText": "The ACS UNMSM Student Chapter is officially accredited and registered in the National Registry of Youth Organizations (RENOJ) through SENAJU, part of Peru’s Ministry of Education. This recognition strengthens our national presence and opens new opportunities and partnerships for scientific projects. It is a shared achievement made possible by our members, leadership team, mentors and the community supporting our mission.",
+    "accreditationTitle": "Accredited by SENAJU",
     "updates": "What’s new",
     "canvasDescription": "Build molecules with your hands. Atomic Canvas uses MediaPipe to track your gestures through the camera so you can select atoms and combine them on screen.",
     "canvasAction": "Try Atomic Canvas",
@@ -83,8 +86,8 @@
     "portadaTexto": "We are the student chapter of the American Chemical Society at the Universidad Nacional Mayor de San Marcos, the oldest university in the Americas. We share science, do research and build community.",
     "portadaCta": "Get to know us",
     "portadaGaleria": "Image {numero} in the ACS UNMSM student chapter banner",
-    "alliedChapters": "Allied chapters",
-    "alliesIntro": "Our American Chemical Society network in Peru.",
+    "alliedChapters": "Partners",
+    "alliesIntro": "Organizations and institutions supporting our mission.",
     "chapterNames": {
       "uni": "Universidad Nacional de Ingeniería Student Chapter",
       "pucp": "Pontifical Catholic University of Peru Student Chapter",
@@ -342,6 +345,19 @@
     }
   },
   "mascota": {
+    "chatSubtitle": "Active now",
+    "voiceRequesting": "Waiting for microphone permission…",
+    "voiceMissing": "No microphone found. Connect one and try again.",
+    "voiceBusy": "Your microphone is busy or blocked by the system. Check permissions or close the app using it.",
+    "voiceNetwork": "The dictation service could not connect. Try Chrome or Edge and check your connection.",
+    "voiceStart": "Dictate with microphone",
+    "voiceStop": "Stop dictation",
+    "voiceListening": "Listening… Speak, then review your message before sending.",
+    "voiceReady": "Dictation ready. You can edit and send your message.",
+    "voiceEmpty": "No speech detected. Please try again.",
+    "voicePermission": "Microphone access is blocked. Open site permissions next to the address, allow the microphone and try again.",
+    "voiceUnsupported": "Dictation is unavailable in this browser. Keep typing or try Chrome or Edge.",
+    "voiceError": "Dictation could not finish. Check your microphone and connection, then try again.",
     "consultarEquipo": "Ask the team this question",
     "nombre": "Carbonito",
     "abrir": "Chat with Carbonito, our mascot",

@@ -69,6 +69,9 @@
     "description": "Si ves este mensaje en español, la localización funciona."
   },
   "homePage": {
+    "accreditationAlt": "Acreditación del ACS UNMSM ante la SENAJU — ver documento completo",
+    "accreditationText": "El ACS UNMSM Student Chapter está oficialmente acreditado e inscrito en el Registro Nacional de Organizaciones Juveniles (RENOJ) de la SENAJU, parte del Ministerio de Educación del Perú. Este reconocimiento fortalece nuestra presencia nacional y abre nuevas oportunidades y alianzas para impulsar proyectos científicos. Un logro compartido con nuestros miembros, equipo directivo, mentores y toda la comunidad que hace posible nuestra misión.",
+    "accreditationTitle": "Acreditados por la SENAJU",
     "updates": "Novedades",
     "canvasDescription": "Construye moléculas con tus manos. Atomic Canvas usa MediaPipe para seguir tus gestos con la cámara, seleccionar átomos y combinarlos en pantalla.",
     "canvasAction": "Probar Atomic Canvas",
@@ -84,8 +87,8 @@
     "portadaTexto": "Somos el capítulo estudiantil de la American Chemical Society en la Universidad Nacional Mayor de San Marcos, Decana de América. Divulgamos, investigamos y formamos comunidad.",
     "portadaCta": "Conócenos",
     "portadaGaleria": "Imagen {numero} de la portada del capítulo estudiantil ACS UNMSM",
-    "alliedChapters": "Capítulos aliados",
-    "alliesIntro": "Nuestra red de la American Chemical Society en el Perú.",
+    "alliedChapters": "Aliados",
+    "alliesIntro": "Organizaciones e instituciones que nos acompañan en nuestra misión.",
     "chapterNames": {
       "uni": "Capítulo estudiantil de la Universidad Nacional de Ingeniería",
       "pucp": "Capítulo estudiantil de la Pontificia Universidad Católica del Perú",
@@ -343,6 +346,19 @@
     }
   },
   "mascota": {
+    "chatSubtitle": "Activo ahora",
+    "voiceRequesting": "Esperando el permiso del micrófono…",
+    "voiceMissing": "No se encontró un micrófono. Conecta uno y vuelve a intentarlo.",
+    "voiceBusy": "El micrófono está ocupado o bloqueado por el sistema. Revisa sus permisos o cierra la aplicación que lo usa.",
+    "voiceNetwork": "El servicio de dictado no pudo conectarse. Prueba en Chrome o Edge y revisa tu conexión.",
+    "voiceStart": "Dictar con micrófono",
+    "voiceStop": "Terminar dictado",
+    "voiceListening": "Escuchando… Habla y luego revisa tu mensaje antes de enviarlo.",
+    "voiceReady": "Dictado listo. Puedes corregir el texto y enviarlo.",
+    "voiceEmpty": "No escuché ninguna palabra. Inténtalo de nuevo.",
+    "voicePermission": "El acceso al micrófono está bloqueado. Abre los permisos del sitio junto a la dirección, permite el micrófono y vuelve a intentarlo.",
+    "voiceUnsupported": "Este navegador no permite dictar. Puedes seguir escribiendo o probar con Chrome o Edge.",
+    "voiceError": "No se pudo completar el dictado. Revisa el micrófono y la conexión e inténtalo de nuevo.",
     "consultarEquipo": "Consultar al equipo con esta pregunta",
     "nombre": "Carbonito",
     "abrir": "Chatea con Carbonito, nuestra mascota",
