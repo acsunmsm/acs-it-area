@@ -18,6 +18,7 @@ export function getOfficerAreas(t) {
   const dcio = t('roles.dcio');
   const k12Coordinator = t('roles.k12Coordinator');
   const k12SubCoordinator = t('roles.k12SubCoordinator');
+  const k12SubCoordinatorFemale = t('roles.k12SubCoordinatorFemale') || t('roles.k12SubCoordinator') || 'Subcoordinadora de K-12';
 
   return [
     {
@@ -195,10 +196,9 @@ export function getOfficerAreas(t) {
           image: 'jeremy_silva.jpg',
         },
         {
-          role: k12SubCoordinator,
-          name: 'Ricardo Javier Gomez Sangay',
+          role: k12SubCoordinatorFemale,
+          name: 'Helen Kiara Texerupay Cabezas',
           email: 'subk12@acs-unmsm.org',
-          image: 'ricardo.jpeg',
         }
       ]
     }
@@ -256,6 +256,7 @@ export function getOfficerAreas2025(t) {
         {
           role: vicePresident,
           name: 'Valery Celit Figueroa Chachi',
+          image: 'Valery_figueroa.jpg',
         }
       ]
     },
@@ -274,11 +275,6 @@ export function getOfficerAreas2025(t) {
           role: treasurer,
           name: 'Breiner Smith Fuentes Bulnes',
           image: 'breiner_fuentes.jpg',
-        },
-        {
-          role: ceo,
-          name: 'Jean Pierre Choquehuaman Manrique',
-          image: 'Jean_choquehuaman.jpg',
         }
       ]
     },
@@ -333,11 +329,6 @@ export function getOfficerAreas2025(t) {
           role: eventsSubCoord,
           name: 'Victor Manuel Valqui Ramos',
           image: 'Victor_valqui.jpg',
-        },
-        {
-          role: eventsSupport,
-          name: 'Anghelo Fabrizio Morales Tapia',
-          image: 'Anghelo_morales.jpg',
         }
       ]
     },
@@ -367,7 +358,7 @@ export function getOfficerAreas2025(t) {
         {
           role: itCoord,
           name: 'Jose Alessandro Quispe Cabello',
-          image: '',
+          image: 'Jose_quispe.png',
         },
         {
           role: itSubCoord,
@@ -392,17 +383,19 @@ export function getOfficerAreas2025(t) {
 }
 
 export function getOfficerAreasFounders(t) {
-  const facultyAdvisor = t('roles.facultyAdvisor') || 'Asesor de Facultad';
+  const facultyAdvisor = t('roles.facultyAdvisor') || 'Docente Asesor';
   const president = t('roles.president') || 'Presidente';
   const vicePresident = t('roles.vicePresident') || 'Vicepresidenta';
   const secretary = t('roles.secretary2') || 'Secretaria';
-  const internalLiaisonCoord = t('roles.internalLiaisonCoord') || 'Coord. Vinculación Interna';
-  const externalLiaisonCoord = t('roles.externalLiaisonCoord') || 'Coord. Vinculación Externa';
-  const marketingCoordinator = t('roles.marketingCoordinator') || 'Coord. de Marketing';
-  const marketingSubCoordinator = t('roles.marketingSubCoordinator') || 'Subcoord. de Marketing';
+  const treasurer = t('roles.treasurer2') || 'Tesorero';
+  const executiveDirector = t('roles.executiveDirector') || t('roles.ceo') || 'Director Ejecutivo';
+  const internalLiaisonCoord = t('roles.internalLiaisonCoord') || 'Coord. de Vinculación Interna';
+  const externalLiaisonCoord = t('roles.externalLiaisonCoord') || 'Coord. de Vinculación Externa';
   const eventsCoordinator = t('roles.eventsCoordinator') || 'Coord. de Eventos';
+  const marketingCoordinator = t('roles.marketingCoordinator') || 'Coord. de Marketing';
   const humanResources = t('roles.humanResources') || 'Coord. de Talento Humano';
-  const founderRole = t('roles.founder') || 'Miembro Fundador';
+  const itCoord = t('roles.cio') || 'Coord. de Tecnologías de la Información';
+  const k12Coordinator = t('roles.k12CoordinatorFemale') || t('roles.k12Coordinator') || 'Coord. de K-12';
 
   return [
     {
@@ -417,6 +410,7 @@ export function getOfficerAreasFounders(t) {
           email: 'advisor@acs-unmsm.org',
           image: 'josecalvay.png',
           isAdvisor: true,
+          isFounder: true,
           affiliation: t('advisorAffiliation')
         }
       ]
@@ -443,14 +437,26 @@ export function getOfficerAreasFounders(t) {
     },
     {
       id: 'executive',
-      title: 'Secretaría',
+      title: t('areas.executive') || 'Secretaría, Tesorería y Dirección Ejecutiva',
       type: 'board',
-      columns: 1,
+      columns: 3,
       members: [
         {
           role: secretary,
           name: 'Geraldine Campos Arias',
           image: 'geraldine_campos.jpg',
+          isFounder: true,
+        },
+        {
+          role: treasurer,
+          name: 'Breiner Smith Fuentes Bulnes',
+          image: 'breiner_fuentes.jpg',
+          isFounder: true,
+        },
+        {
+          role: executiveDirector,
+          name: 'Jean Pierre Choquehuaman Manrique',
+          image: 'Jean_choquehuaman.jpg',
           isFounder: true,
         }
       ]
@@ -476,26 +482,6 @@ export function getOfficerAreasFounders(t) {
       ]
     },
     {
-      id: 'marketing',
-      title: t('areas.marketing') || 'Coordinación de Marketing',
-      type: 'coordination',
-      columns: 2,
-      members: [
-        {
-          role: marketingCoordinator,
-          name: 'Zulie Milene',
-          image: 'Zulie_yucra.jpg',
-          isFounder: true,
-        },
-        {
-          role: marketingSubCoordinator,
-          name: 'Dalma Cruzado Tintaya',
-          image: 'Dalma_cruzado.jpg',
-          isFounder: true,
-        }
-      ]
-    },
-    {
       id: 'events',
       title: t('areas.events') || 'Coordinación de Eventos',
       type: 'coordination',
@@ -505,6 +491,20 @@ export function getOfficerAreasFounders(t) {
           role: eventsCoordinator,
           name: 'Jhefferson Andre Zagaceta Pinpincos',
           image: 'Jhefferson_zagaceta.jpg',
+          isFounder: true,
+        }
+      ]
+    },
+    {
+      id: 'marketing',
+      title: t('areas.marketing') || 'Coordinación de Marketing',
+      type: 'coordination',
+      columns: 1,
+      members: [
+        {
+          role: marketingCoordinator,
+          name: 'Zulie Milene Yucra Luza',
+          image: 'Zulie_yucra.jpg',
           isFounder: true,
         }
       ]
@@ -524,20 +524,29 @@ export function getOfficerAreasFounders(t) {
       ]
     },
     {
-      id: 'founders',
-      title: t('periods.foundersArea') || 'Miembros Fundadores',
-      type: 'founders',
-      columns: 2,
+      id: 'technology',
+      title: t('areas.technology') || 'Coordinación de Tecnologías de la Información',
+      type: 'coordination',
+      columns: 1,
       members: [
         {
-          role: founderRole,
-          name: 'Anghelo Fabrizio Morales Tapia',
-          image: 'Anghelo_morales.jpg',
+          role: itCoord,
+          name: 'Jose Alessandro Quispe Cabello',
+          image: 'Jose_quispe.png',
           isFounder: true,
-        },
+        }
+      ]
+    },
+    {
+      id: 'k12',
+      title: t('areas.k12') || 'Coordinación de Divulgación Científica K-12',
+      type: 'coordination',
+      columns: 1,
+      members: [
         {
-          role: founderRole,
-          name: 'Daniel Anthony Molina Camones',
+          role: k12Coordinator,
+          name: 'Katia Melissa Merino Huaman',
+          image: 'Katia_merino.jpg',
           isFounder: true,
         }
       ]

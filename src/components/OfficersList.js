@@ -230,10 +230,7 @@ export default function OfficersList({
       ? [
         {
           key: 'executive',
-          label:
-            activePeriod?.isFounder
-              ? i18n?.areas?.secretary || 'Secretaría'
-              : i18n?.filters?.executive || 'Secretaría y Tesorería',
+          label: i18n?.filters?.executive || 'Secretaría y Tesorería',
         },
       ]
       : []),
