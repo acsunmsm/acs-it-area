@@ -1,4 +1,5 @@
 // app/layout.js
+import Script from 'next/script';
 import '@/src/assets/styles/globals.css'; // Importa tus estilos globales
 import 'bootstrap/dist/css/bootstrap.min.css'; // Solo los estilos de Bootstrap desde NPM
 import '@fortawesome/fontawesome-svg-core/styles.css'; // Necesario para FontAwesome
@@ -88,7 +89,9 @@ export default function RootLayout({ children }) {
           ni de ningún usuario. El caso peligroso es el de las descripciones
           de eventos (ver NOTAS.md §3.2), que sí es contenido externo.
         */}
-        <script
+        <Script
+          id="initialize-reveal"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-reveal')}}catch(e){}})();`,
           }}

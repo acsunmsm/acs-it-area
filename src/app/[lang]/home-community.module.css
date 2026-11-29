@@ -298,3 +298,74 @@
   .canvasCopy { grid-row: 2; }
   .canvasPhoto { max-height: 390px; object-fit: cover; object-position: center 47%; }
 }
+
+/* Institutional recognition and partner logos share the chapter typography. */
+.accreditation { padding-block: clamp(3rem, 6vw, 6rem); background: #fff; color: #251f20; font-family: Stolzl, sans-serif; }
+.accreditationInner { width: min(88%, 76rem); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: clamp(2rem, 7vw, 7rem); align-items: center; }
+.accreditation h2 { margin: 0 0 1.4rem; font: 500 clamp(2rem, 3.8vw, 3.8rem)/1.12 Stolzl, sans-serif; letter-spacing: -.045em; color: #412bfd; }
+.accreditation p { max-width: 58ch; margin: 0; font-weight: 300; line-height: 1.75; }
+.accreditationDocument { display: block; padding: .7rem; background: #f6f5ff; border: 1px solid #dbd9e5; }
+.accreditationDocument img { display: block; width: 100%; height: auto; }
+.accreditationDocument:focus-visible { outline: 3px solid #412bfd; outline-offset: 5px; }
+.alliesInner .chapterList { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 1rem; gap: 1rem; }
+.chapterList li { min-width: 0; padding: 1rem; }
+.chapterList li + li { border: 0; }
+.chapterList img { width: 100%; height: 130px; object-fit: contain; }
+@media (max-width: 64rem) {
+  .alliesInner { display: block; }
+  .alliesInner .chapterList { margin-top: 2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 50rem) {
+  .accreditationInner { grid-template-columns: minmax(0, 1fr); }
+  .accreditationDocument { width: min(100%, 340px); justify-self: center; }
+}
+@media (max-width: 38rem) {
+  .alliesInner .chapterList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .5rem; }
+  .chapterList li { padding: .6rem; }
+  .chapterList img { height: 100px; }
+}
+
+.alliesViewport {
+  overflow: hidden;
+  margin-top: clamp(1.75rem, 3.5vw, 3.25rem);
+  background: #fff;
+  border-block: 1px solid #dbd9e5;
+}
+.alliesTrack {
+  display: flex;
+  width: max-content;
+  animation: allies-scroll 65s linear infinite;
+}
+.alliesRow {
+  display: flex;
+  flex: none;
+  list-style: none;
+  margin: 0;
+  padding: 1.75rem 0;
+}
+.alliesRow li {
+  flex: 0 0 auto;
+  width: 268px;
+  padding-inline: 24px;
+  display: grid;
+  place-items: center;
+}
+.alliesRow img {
+  display: block;
+  width: 220px;
+  height: 130px;
+  object-fit: contain;
+}
+@keyframes allies-scroll {
+  to { transform: translateX(-50%); }
+}
+@media (max-width: 600px) {
+  .alliesRow li { width: 200px; padding-inline: 20px; }
+  .alliesRow img { width: 160px; height: 100px; }
+  .alliesTrack { animation-duration: 55s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alliesViewport { overflow-x: auto; }
+  .alliesTrack { animation: none; }
+  .alliesRow[aria-hidden] { display: none; }
+}

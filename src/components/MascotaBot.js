@@ -27,6 +27,11 @@ export default function MascotaBot() {
   const [mostrarSaludo, setMostrarSaludo] = useState(false);
   const [mensajes, setMensajes] = useState([]);
   const [texto, setTexto] = useState('');
+  const recognitionRef = useRef(null);
+  const permissionAttempt = useRef({ id: 0 });
+  const [requestingMic, setRequestingMic] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
   const [pose, setPose] = useState('default');
   const logRef = useRef(null);
   const latestRef = useRef(null);
@@ -48,14 +53,104 @@ export default function MascotaBot() {
   }, [mensajes, abierto]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') setAbierto(false); };
+    const onKey = (e) => { if (e.key === 'Escape') { setAbierto(false); setListening(false); setRequestingMic(false); setVoiceStatus(''); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
+  useEffect(() => {
+    const attempt = permissionAttempt.current;
+    return () => {
+      attempt.id++;
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      if (recognition) {
+        recognition.onresult = recognition.onerror = recognition.onend = null;
+        recognition.abort();
+      }
+    };
+  }, [abierto, lang]);
+
+  const toggleMicrophone = async () => {
+    if (requestingMic) return;
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition || !window.isSecureContext) {
+      setVoiceStatus('voiceUnsupported');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setVoiceStatus('voiceUnsupported');
+      return;
+    }
+    const attempt = ++permissionAttempt.current.id;
+    setRequestingMic(true);
+    setVoiceStatus('voiceRequesting');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(track => track.stop());
+      if (attempt !== permissionAttempt.current.id) return;
+    } catch (error) {
+      if (attempt !== permissionAttempt.current.id) return;
+      setVoiceStatus(error.name === 'NotAllowedError' ? 'voicePermission'
+        : error.name === 'NotFoundError' ? 'voiceMissing'
+        : error.name === 'NotReadableError' ? 'voiceBusy' : 'voiceError');
+      return;
+    } finally {
+      if (attempt === permissionAttempt.current.id) setRequestingMic(false);
+    }
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = lang === 'es' ? 'es-PE' : 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    const draft = texto.trim();
+    let received = false;
+    let failed = false;
+    recognition.onresult = event => {
+      if (recognitionRef.current !== recognition) return;
+      const transcript = Array.from(event.results, result => result[0].transcript).join(' ');
+      received ||= Boolean(transcript.trim());
+      setTexto([draft, transcript].filter(Boolean).join(' ').slice(0, 500));
+    };
+    recognition.onerror = event => {
+      if (recognitionRef.current !== recognition) return;
+      failed = true;
+      setVoiceStatus(['not-allowed', 'service-not-allowed'].includes(event.error)
+        ? 'voicePermission' : event.error === 'no-speech' ? 'voiceEmpty' : event.error === 'network' ? 'voiceNetwork' : event.error === 'audio-capture' ? 'voiceMissing' : 'voiceError');
+    };
+    recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
+      setListening(false);
+      if (!failed) setVoiceStatus(received ? 'voiceReady' : 'voiceEmpty');
+      inputRef.current?.focus();
+    };
+    try {
+      recognition.start();
+      setListening(true);
+      setVoiceStatus('voiceListening');
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceStatus('voiceError');
+    }
+  };
+
+  const closeChat = () => {
+    setRequestingMic(false);
+    setAbierto(false);
+    setListening(false);
+    setVoiceStatus('');
+  };
+
   const enviar = async (valor) => {
+    if (recognitionRef.current || requestingMic) return;
     const question = (valor ?? texto).trim();
     if (!question || activeRequest.current) return;
     const controller = new AbortController();
@@ -127,11 +222,11 @@ export default function MascotaBot() {
           <div className="mascota-panel__cabecera">
             <span className="mascota-panel__nombre">
               <span className="mascota-panel__punto" aria-hidden="true" />
-              {t('nombre')}
+              <span>{t('nombre')}<small>{t('chatSubtitle')}</small></span>
             </span>
             <button
               className="mascota-panel__cerrar"
-              onClick={() => setAbierto(false)}
+              onClick={closeChat}
               aria-label={t('cerrar')}
             >
               ×
@@ -168,6 +263,7 @@ export default function MascotaBot() {
 
           </div>
 
+          {voiceStatus && <p className="mascota-voice-status" role="status">{t(voiceStatus)}</p>}
           <form
             className="mascota-panel__entrada"
             onSubmit={(e) => { e.preventDefault(); enviar(); }}
@@ -175,12 +271,23 @@ export default function MascotaBot() {
             <input
               ref={inputRef}
               maxLength={500}
+              readOnly={listening || requestingMic}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder={t('placeholder')}
               aria-label={t('placeholder')}
             />
-            <button type="submit" disabled={pending || !texto.trim()} aria-label={t('enviar')}>→</button>
+            <button type="button" onClick={toggleMicrophone} disabled={pending || requestingMic}
+              aria-label={t(listening ? 'voiceStop' : 'voiceStart')} title={t(listening ? 'voiceStop' : 'voiceStart')}
+              aria-pressed={listening} className="mascota-mic">
+              {listening ? <span aria-hidden="true">■</span> : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
+                </svg>
+              )}
+            </button>
+            <button type="submit" disabled={pending || listening || requestingMic || !texto.trim()} aria-label={t('enviar')}>→</button>
           </form>
         </div>
       )}
@@ -244,7 +351,7 @@ export default function MascotaBot() {
         .mascota-btn:hover { transform: scale(1.06) rotate(-3deg); }
         .mascota-btn:active { transform: scale(0.97); }
         .mascota-btn:focus-visible {
-          outline: 3px solid #0054a6;
+          outline: 3px solid #412bfd;
           outline-offset: 4px;
           border-radius: 12px;
         }
@@ -300,13 +407,13 @@ export default function MascotaBot() {
         .mascota-bocadillo {
           position: relative;
           background: #ffffff;
-          color: #1d2b3a;
+          color: #251f20;
           border: 1px solid #e0e6ed;
           border-radius: 14px 14px 14px 4px;
           padding: 12px 16px;
           max-width: 240px;
           font-size: 14px;
-          line-height: 1.45;
+          line-height: 1.6;
           box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
           animation: mascota-aparece 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -316,13 +423,14 @@ export default function MascotaBot() {
         }
 
         .mascota-panel {
-          width: 320px;
+          width: 380px;
           max-width: calc(100vw - 40px);
-          height: 420px;
-          max-height: calc(100vh - 160px);
+          height: 510px;
+          max-height: calc(100dvh - 160px);
+          font-family: Stolzl, sans-serif;
           background: #ffffff;
           border: 1px solid #e0e6ed;
-          border-radius: 16px;
+          border-radius: 24px;
           box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
           display: flex;
           flex-direction: column;
@@ -331,9 +439,9 @@ export default function MascotaBot() {
         }
 
         .mascota-panel__cabecera {
-          background: #0054a6;
+          background: #412bfd;
           color: #fff;
-          padding: 12px 14px;
+          padding: 18px 20px;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -348,16 +456,18 @@ export default function MascotaBot() {
         .mascota-panel__punto {
           width: 8px; height: 8px;
           border-radius: 50%;
-          background: #4ade80;
+          background: #6fedee;
           box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
-          animation: mascota-pulso 2s infinite;
+          animation: none;
         }
         @keyframes mascota-pulso {
           0%   { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); }
           70%  { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
           100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
         }
+        .mascota-panel__nombre small { display: block; font-size: 11px; font-weight: 300; margin-top: 3px; color: #eeebff; }
         .mascota-panel__cerrar {
+          width: 36px; height: 36px; border-radius: 50%;
           border: none; background: transparent; color: #fff;
           font-size: 22px; line-height: 1; cursor: pointer;
         }
@@ -365,15 +475,16 @@ export default function MascotaBot() {
         .mascota-panel__mensajes {
           flex: 1;
           overflow-y: auto;
-          padding: 14px;
+          padding: 20px;
           display: flex;
           flex-direction: column;
           gap: 8px;
-          background: #f7f9fc;
+          background: #faf9ff;
         }
 
         .mascota-msg {
-          max-width: 85%;
+          max-width: 90%;
+          overflow-wrap: anywhere;
           padding: 9px 12px;
           border-radius: 12px;
           font-size: 14px;
@@ -381,18 +492,20 @@ export default function MascotaBot() {
           white-space: pre-line;
         }
         .mascota-msg--bot {
-          background: #eaf1fb;
-          color: #1d2b3a;
+          background: #f0edff;
+          color: #251f20;
           align-self: flex-start;
           border-bottom-left-radius: 4px;
         }
         .mascota-msg--user {
-          background: #0054a6;
+          background: #412bfd;
           color: #fff;
           align-self: flex-end;
           border-bottom-right-radius: 4px;
         }
 
+        .mascota-msg button { border: 1px solid #412bfd; background: white; color: #412bfd; border-radius: 20px; padding: 5px 12px; margin-top: 8px; font: inherit; }
+        .mascota-panel button, .mascota-panel input { font-family: inherit; }
         .mascota-fuentes { padding-left: 1rem; margin: .45rem 0 0; }
         .mascota-fuentes a { color: #3020b6; text-decoration: underline; overflow-wrap: anywhere; }
         .mascota-panel__entrada button:disabled { opacity: .55; }
@@ -405,15 +518,15 @@ export default function MascotaBot() {
         }
         .mascota-sugerencias button {
           background: #fff;
-          border: 1px solid #bcd4ee;
-          color: #0054a6;
+          border: 1px solid #d8d2ff;
+          color: #412bfd;
           font-size: 13px;
           padding: 6px 10px;
           border-radius: 999px;
           cursor: pointer;
           transition: background 0.2s ease;
         }
-        .mascota-sugerencias button:hover { background: #eaf1fb; }
+        .mascota-sugerencias button:hover { background: #f0edff; }
 
         .mascota-panel__entrada {
           display: flex;
@@ -424,24 +537,30 @@ export default function MascotaBot() {
         }
         .mascota-panel__entrada input {
           flex: 1;
+          min-width: 0;
           border: 1px solid #d7dee6;
           border-radius: 999px;
           padding: 9px 14px;
           font-size: 14px;
           outline: none;
         }
-        .mascota-panel__entrada input:focus { border-color: #0054a6; }
+        .mascota-panel__entrada input:focus { border-color: #412bfd; }
         .mascota-panel__entrada button {
-          background: #0054a6;
+          background: #412bfd;
           color: #fff;
           border: none;
           border-radius: 50%;
-          width: 38px; height: 38px;
+          width: 44px; height: 44px;
+          display: grid; place-items: center;
           font-size: 18px;
           cursor: pointer;
           flex-shrink: 0;
         }
 
+        .mascota-voice-status { margin: 0; padding: 8px 12px; font-size: 12px; line-height: 1.4; background: #f0edff; color: #251f20; }
+        .mascota-panel__entrada .mascota-mic { background: #f0edff; color: #412bfd; }
+        .mascota-panel__entrada .mascota-mic[aria-pressed="true"] { background: #412bfd; color: white; }
+        .mascota-panel__entrada button:focus-visible { outline: 2px solid #412bfd; outline-offset: 2px; }
         @media (max-width: 480px) {
           :global(.mascota-img) { width: 92px; }
         }
