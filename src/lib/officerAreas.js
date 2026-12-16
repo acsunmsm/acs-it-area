@@ -452,12 +452,6 @@ export function getOfficerAreasFounders(t) {
           name: 'Breiner Smith Fuentes Bulnes',
           image: 'breiner_fuentes.jpg',
           isFounder: true,
-        },
-        {
-          role: executiveDirector,
-          name: 'Jean Pierre Choquehuaman Manrique',
-          image: 'Jean_choquehuaman.jpg',
-          isFounder: true,
         }
       ]
     },

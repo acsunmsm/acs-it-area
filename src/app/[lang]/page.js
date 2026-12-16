@@ -16,11 +16,6 @@ const acsChapters = [
     fallbackName: 'ACS UNI',
   },
   {
-    logo: 'pucp.png',
-    nameKey: 'pucp',
-    fallbackName: 'ACS PUCP',
-  },
-  {
     logo: 'peru.png',
     nameKey: 'peru',
     fallbackName: 'ACS Perú',
@@ -31,13 +26,8 @@ const companyAllies = [
   { logo: 'annsullivan.png', name: 'Centro Ann Sullivan' },
   { logo: 'cerseufqiq.png', name: 'CERSEU FQIQ' },
   { logo: 'copeiq.png', name: 'COPEIQ' },
-  { logo: 'goodyear.png', name: 'Goodyear' },
   { logo: 'inaquia.png', name: 'Inaquia' },
   { logo: 'koalysion.png', name: 'Koalysion' },
-  { logo: 'Logo_Apitec.png', name: 'APITEC' },
-  { logo: 'merck.png', name: 'Merck' },
-  { logo: 'spinqlatam.png', name: 'SpinQ LATAM' },
-  { logo: 'testycontrol.png', name: 'Test y Control' },
 ];
 
 export default async function HomePage({ params }) {
