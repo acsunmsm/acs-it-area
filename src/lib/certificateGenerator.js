@@ -429,7 +429,10 @@ async function getCachedFontBytes(filePath) {
  * Incrusta en `doc` únicamente las familias de fuente solicitadas, usando caché de bytes.
  */
 async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
-  const fontsDir = path.join(/*turbopackIgnore: true*/ projectRoot, 'public', 'fonts');
+  const roots = Array.from(
+    new Set([process.cwd(), projectRoot, path.resolve(process.cwd(), '..')].filter(Boolean))
+  );
+
   const familyFileMap = {
     bold: ['stolzl_bold.otf'],
     medium: ['stolzl_medium.otf'],
@@ -442,52 +445,42 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     serif: ['eb_garamond.ttf'],
   };
 
-  const embeddedByFile = new Map();
-  const embedFamily = async (family) => {
-    const candidates = familyFileMap[family] || familyFileMap.regular;
-    for (const fileName of candidates) {
-      const fullPath = path.join(/*turbopackIgnore: true*/ fontsDir, fileName);
-      if (embeddedByFile.has(fullPath)) {
-        const cached = embeddedByFile.get(fullPath);
-        if (cached) return cached;
-        continue;
-      }
-      const bytes = await getCachedFontBytes(fullPath);
-      if (bytes) {
+  const loaded = {};
+
+  for (const family of Array.from(new Set([...neededFamilies, 'regular', 'niconne']))) {
+    const files = familyFileMap[family] || familyFileMap.regular;
+    let embedded = null;
+
+    for (const fileName of files) {
+      for (const root of roots) {
+        const fullPath = path.join(/*turbopackIgnore: true*/ root, 'public', 'fonts', fileName);
+        const bytes = await getCachedFontBytes(fullPath);
+        if (!bytes) continue;
         try {
-          const font = await doc.embedFont(bytes);
-          embeddedByFile.set(fullPath, font);
-          return font;
+          embedded = await doc.embedFont(bytes, { subset: true });
+          break;
         } catch (err) {
-          console.warn(`No se pudo incrustar la fuente ${fullPath}:`, err.message);
+          console.error('[fonts] embedFont error:', fullPath, err?.message || err);
         }
       }
-      embeddedByFile.set(fullPath, null);
+      if (embedded) break;
     }
-    return null;
-  };
 
-  const uniqueFamilies = Array.from(new Set([...neededFamilies, 'regular']));
-  const loaded = {};
-  await Promise.all(
-    uniqueFamilies.map(async (fam) => {
-      loaded[fam] = await embedFamily(fam);
-    })
-  );
+    if (!embedded) {
+      console.error('[fonts] missing in runtime:', family, files, roots);
+    }
+    loaded[family] = embedded;
+  }
 
   const fallbackRegular =
     loaded.regular ||
     Object.values(loaded).find(Boolean) ||
     (await doc.embedFont(StandardFonts.Helvetica));
 
-  const fallbackBold =
-    loaded.bold ||
-    fallbackRegular ||
-    (await doc.embedFont(StandardFonts.HelveticaBold));
+  const fallbackBold = loaded.bold || fallbackRegular;
+  const fallbackSerif = loaded.garamond || loaded.eb_garamond || (await doc.embedFont(StandardFonts.TimesRoman));
 
-  const fallbackSerif = await doc.embedFont(StandardFonts.TimesRoman);
-
-  const standardByFamily = {
+  const fallbacks = {
     bold: fallbackBold,
     medium: fallbackRegular,
     regular: fallbackRegular,
@@ -502,7 +495,7 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
   return new Proxy(loaded, {
     get(target, prop) {
       if (typeof prop !== 'string') return target[prop];
-      return target[prop] || standardByFamily[prop] || fallbackRegular;
+      return target[prop] || fallbacks[prop] || fallbackRegular;
     },
   });
 }
