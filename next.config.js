@@ -7,13 +7,6 @@ const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ['192.168.1.59'],
 
-  outputFileTracingIncludes: {
-    '/*': [
-      './public/fonts/**/*',
-      './certificados_plantillas/**/*',
-    ],
-  },
-
   async redirects() {
     return [
       {
@@ -39,6 +32,8 @@ const nextConfig = {
       },
     ],
   },
+
+  // i18n se gestiona por next-intl, no es necesario aquí
 };
 
 module.exports = withNextIntl(nextConfig);

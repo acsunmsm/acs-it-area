@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
 import fs from 'fs';
@@ -429,10 +429,7 @@ async function getCachedFontBytes(filePath) {
  * Incrusta en `doc` únicamente las familias de fuente solicitadas, usando caché de bytes.
  */
 async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
-  const roots = Array.from(
-    new Set([process.cwd(), projectRoot, path.resolve(process.cwd(), '..')].filter(Boolean))
-  );
-
+  const fontsDir = path.join(/*turbopackIgnore: true*/ projectRoot, 'public', 'fonts');
   const familyFileMap = {
     bold: ['stolzl_bold.otf'],
     medium: ['stolzl_medium.otf'],
@@ -445,57 +442,39 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     serif: ['eb_garamond.ttf'],
   };
 
-  const loaded = {};
-
-  for (const family of Array.from(new Set([...neededFamilies, 'regular', 'niconne']))) {
-    const files = familyFileMap[family] || familyFileMap.regular;
-    let embedded = null;
-
-    for (const fileName of files) {
-      for (const root of roots) {
-        const fullPath = path.join(/*turbopackIgnore: true*/ root, 'public', 'fonts', fileName);
-        const bytes = await getCachedFontBytes(fullPath);
-        if (!bytes) continue;
-        try {
-          embedded = await doc.embedFont(bytes, { subset: true });
-          break;
-        } catch (err) {
-          console.error('[fonts] embedFont error:', fullPath, err?.message || err);
-        }
+  const embeddedByFile = new Map();
+  const embedFamily = async (family) => {
+    const candidates = familyFileMap[family] || familyFileMap.regular;
+    for (const fileName of candidates) {
+      const fullPath = path.join(/*turbopackIgnore: true*/ fontsDir, fileName);
+      if (embeddedByFile.has(fullPath)) {
+        const cached = embeddedByFile.get(fullPath);
+        if (cached) return cached;
+        continue;
       }
-      if (embedded) break;
+      const bytes = await getCachedFontBytes(fullPath);
+      if (bytes) {
+        const font = await doc.embedFont(bytes);
+        embeddedByFile.set(fullPath, font);
+        return font;
+      }
+      embeddedByFile.set(fullPath, null);
     }
-
-    if (!embedded) {
-      console.error('[fonts] missing in runtime:', family, files, roots);
-    }
-    loaded[family] = embedded;
-  }
-
-  const fallbackRegular =
-    loaded.regular ||
-    Object.values(loaded).find(Boolean) ||
-    (await doc.embedFont(StandardFonts.Helvetica));
-
-  const fallbackBold = loaded.bold || fallbackRegular;
-  const fallbackSerif = loaded.garamond || loaded.eb_garamond || (await doc.embedFont(StandardFonts.TimesRoman));
-
-  const fallbacks = {
-    bold: fallbackBold,
-    medium: fallbackRegular,
-    regular: fallbackRegular,
-    niconne: fallbackRegular,
-    youngest: fallbackRegular,
-    garamond: fallbackSerif,
-    eb_garamond: fallbackSerif,
-    advisor: fallbackSerif,
-    serif: fallbackSerif,
+    return null;
   };
 
+  const uniqueFamilies = Array.from(new Set([...neededFamilies, 'regular']));
+  const loaded = {};
+  await Promise.all(
+    uniqueFamilies.map(async (fam) => {
+      loaded[fam] = await embedFamily(fam);
+    })
+  );
+
+  const fallback = loaded.regular || Object.values(loaded).find(Boolean) || null;
   return new Proxy(loaded, {
     get(target, prop) {
-      if (typeof prop !== 'string') return target[prop];
-      return target[prop] || fallbacks[prop] || fallbackRegular;
+      return target[prop] || fallback;
     },
   });
 }
@@ -636,18 +615,18 @@ export async function generateCertificatePdf({
   const usesTemplateLayout = isRecognition || !usedFallbackDesign;
   const neededFamilies = usesTemplateLayout
     ? [
-      mergedConfig.reconocimiento.name?.fontFamily || 'niconne',
-      mergedConfig.reconocimiento.paragraph?.fontFamily || 'garamond',
-    ]
+        mergedConfig.reconocimiento.name?.fontFamily || 'niconne',
+        mergedConfig.reconocimiento.paragraph?.fontFamily || 'garamond',
+      ]
     : [
-      'bold',
-      'medium',
-      'regular',
-      mergedConfig.name?.fontFamily || 'bold',
-      ...(mergedConfig.event?.enabled ? [mergedConfig.event?.fontFamily || 'medium'] : []),
-      ...(mergedConfig.date?.enabled ? [mergedConfig.date?.fontFamily || 'regular'] : []),
-      ...(mergedConfig.codeText?.enabled ? [mergedConfig.codeText?.fontFamily || 'regular'] : []),
-    ];
+        'bold',
+        'medium',
+        'regular',
+        mergedConfig.name?.fontFamily || 'bold',
+        ...(mergedConfig.event?.enabled ? [mergedConfig.event?.fontFamily || 'medium'] : []),
+        ...(mergedConfig.date?.enabled ? [mergedConfig.date?.fontFamily || 'regular'] : []),
+        ...(mergedConfig.codeText?.enabled ? [mergedConfig.codeText?.fontFamily || 'regular'] : []),
+      ];
 
   const fonts = await loadSelectiveFonts(doc, projectRoot, neededFamilies);
 
@@ -821,11 +800,11 @@ export async function generateCertificatePdf({
       const rawEvento = fixMojibake(String(cert.evento || cert.nombre_evento || '').trim());
       const eventoLines = rawEvento
         ? wrapTextIntoLines(
-          /^[“"«].*[”"»]\.?$/.test(rawEvento) ? rawEvento : `“${rawEvento}”.`,
-          recoTextFont,
-          effectiveParaSize,
-          maxParaWidth
-        )
+            /^[“"«].*[”"»]\.?$/.test(rawEvento) ? rawEvento : `“${rawEvento}”.`,
+            recoTextFont,
+            effectiveParaSize,
+            maxParaWidth
+          )
         : [];
 
       const fechaStd = fixMojibake(String(cert.fecha || cert.periodo || '').trim());
