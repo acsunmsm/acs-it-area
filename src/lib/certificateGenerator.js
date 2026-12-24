@@ -442,23 +442,41 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     serif: ['eb_garamond.ttf'],
   };
 
-  const embeddedByFile = new Map();
-  const embedFamily = async (family) => {
-    const candidates = familyFileMap[family] || familyFileMap.regular;
-    for (const fileName of candidates) {
-      const fullPath = path.join(/*turbopackIgnore: true*/ fontsDir, fileName);
-      if (embeddedByFile.has(fullPath)) {
-        const cached = embeddedByFile.get(fullPath);
-        if (cached) return cached;
-        continue;
+  const isValidFontBytes = (bytes) => {
+    if (!bytes || bytes.length < 1024) return false;
+    const tag = Buffer.from(bytes.subarray(0, 4)).toString('ascii');
+    const magic = Buffer.from(bytes.subarray(0, 4)).readUInt32BE(0);
+    return tag === 'OTTO' || tag === 'true' || tag === 'wOFF' || tag === 'wOF2' || magic === 0x00010000;
+  };
+
+  const loaded = {};
+
+  for (const family of Array.from(new Set([...neededFamilies, 'regular', 'niconne']))) {
+    const files = familyFileMap[family] || familyFileMap.regular;
+    let embedded = null;
+
+    for (const fileName of files) {
+      for (const root of roots) {
+        const fullPath = path.join(/*turbopackIgnore: true*/ root, 'public', 'fonts', fileName);
+        const raw = await getCachedFontBytes(fullPath);
+        if (!raw) continue;
+        const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+        if (!isValidFontBytes(bytes)) {
+          console.error('[fonts] invalid font bytes:', fullPath, bytes.length);
+          continue;
+        }
+        try {
+          embedded = await doc.embedFont(bytes);
+          break;
+        } catch (err) {
+          console.error('[fonts] embedFont error:', fullPath, err?.message || err);
+        }
       }
-      const bytes = await getCachedFontBytes(fullPath);
-      if (bytes) {
-        const font = await doc.embedFont(bytes);
-        embeddedByFile.set(fullPath, font);
-        return font;
-      }
-      embeddedByFile.set(fullPath, null);
+      if (embedded) break;
+    }
+
+    if (!embedded) {
+      console.error('[fonts] missing in runtime:', family, files);
     }
     return null;
   };
@@ -477,38 +495,6 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
       return target[prop] || fallback;
     },
   });
-}
-
-/**
- * Genera o recupera de caché un PDF base con la plantilla ya embebida para evitar
- * decodificar/recomprimir la imagen PNG/JPG en cada descarga.
- */
-async function loadBaseTemplateDocument(templateBuffer, templateName = '') {
-  const cacheKey =
-    templateName ||
-    `${templateBuffer.length}:${templateBuffer.subarray(0, 16).toString('hex')}`;
-
-  let basePdfBytes = baseTemplatePdfCache.get(cacheKey);
-  if (!basePdfBytes) {
-    const baseDoc = await PDFDocument.create();
-    let bgImage;
-    try {
-      bgImage = await baseDoc.embedPng(templateBuffer);
-    } catch (ePng) {
-      bgImage = await baseDoc.embedJpg(templateBuffer);
-    }
-    const basePage = baseDoc.addPage([bgImage.width, bgImage.height]);
-    basePage.drawImage(bgImage, {
-      x: 0,
-      y: 0,
-      width: bgImage.width,
-      height: bgImage.height,
-    });
-    basePdfBytes = await baseDoc.save();
-    setBoundedCache(baseTemplatePdfCache, cacheKey, basePdfBytes);
-  }
-
-  return await PDFDocument.load(basePdfBytes);
 }
 
 /**
