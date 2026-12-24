@@ -4,6 +4,19 @@ import QRCode from 'qrcode';
 import fs from 'fs';
 import path from 'path';
 
+// Cachés en memoria del proceso para evitar lecturas de disco y re-compresión de PNG/fuentes en cada descarga
+const fontBytesCache = new Map();
+const baseTemplatePdfCache = new Map();
+const MAX_TEMPLATE_CACHE_ENTRIES = 20;
+
+function setBoundedCache(cache, key, value, maxEntries = MAX_TEMPLATE_CACHE_ENTRIES) {
+  if (cache.size >= maxEntries) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, value);
+}
+
 /**
  * Convierte un color hexadecimal '#RRGGBB' a componentes rgb(r, g, b) de pdf-lib (0 a 1).
  */
@@ -143,7 +156,7 @@ export const DEFAULT_CERTIFICATE_CONFIG = {
     enabled: true,
     // Nombre del participante en Niconne
     name: {
-      fontSize: 66,
+      fontSize: 76,
       scaleWithCanvas: true, // Escala proporcionalmente si la plantilla es 2000x1414
       colorHex: '#412BFD',   // Color primario del sitio web
       fontFamily: 'niconne',
@@ -155,14 +168,21 @@ export const DEFAULT_CERTIFICATE_CONFIG = {
       colorHex: '#1e293b',
       fontFamily: 'garamond',
       y: 565,
-      lineHeight: 52,
+      lineHeight: 56,
       maxWidth: 1480,
     },
-    // QR dimensionado para tapar completamente las líneas negras del marco superior derecho
-    qr: {
+    // Recuadro blanco para tapar completamente las líneas negras del marco superior derecho (2000x1414)
+    // y QR más pequeño centrado dentro de esa área
+    qrCover: {
       x: 1480,
       y: 873,
-      size: 362,
+      width: 362,
+      height: 362,
+    },
+    qr: {
+      x: 1617,
+      y: 1031,
+      size: 235,
     },
     // Cuadro blanco que borra con precisión milimétrica solo el texto con corchetes [cargo], [area], [fecha]
     // ajustado estrictamente al área de texto para no tapar firmas ni bordes (x: [300, 1700], y: [456, 602])
@@ -218,9 +238,9 @@ export function isRecognitionCertificate(cert = {}, templateName = '') {
  */
 export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd()) {
   const searchDirs = [
-    path.join(projectRoot, 'certificados_plantillas'),
-    path.join(projectRoot, 'public', 'certificados', 'plantillas'),
-    path.join(projectRoot, 'public', 'certificados'),
+    path.join(/*turbopackIgnore: true*/ projectRoot, 'certificados_plantillas'),
+    path.join(/*turbopackIgnore: true*/ projectRoot, 'public', 'certificados', 'plantillas'),
+    path.join(/*turbopackIgnore: true*/ projectRoot, 'public', 'certificados'),
   ];
 
   let eventName = '';
@@ -240,14 +260,14 @@ export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd
   const firstWord = fullSlug.split('-')[0];
 
   for (const dir of searchDirs) {
-    if (!fs.existsSync(dir)) continue;
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) continue;
 
     // 0. Plantilla explícita si se indicó
     if (forcedPlantilla) {
       for (const ext of ['', '.png', '.jpg', '.jpeg']) {
-        const full = path.join(dir, `${forcedPlantilla}${ext}`);
-        if (fs.existsSync(full)) {
-          const buf = fs.readFileSync(full);
+        const full = path.join(/*turbopackIgnore: true*/ dir, `${forcedPlantilla}${ext}`);
+        if (fs.existsSync(/*turbopackIgnore: true*/ full)) {
+          const buf = fs.readFileSync(/*turbopackIgnore: true*/ full);
           buf.matchedName = path.basename(full);
           return buf;
         }
@@ -257,9 +277,9 @@ export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd
     // 1. Si es de reconocimiento, preferir reconocimiento.png o prueba.png
     if (isReco) {
       for (const recoName of ['reconocimiento.png', 'reconocimiento.jpg', 'prueba.png', 'prueba.jpg']) {
-        const full = path.join(dir, recoName);
-        if (fs.existsSync(full)) {
-          const buf = fs.readFileSync(full);
+        const full = path.join(/*turbopackIgnore: true*/ dir, recoName);
+        if (fs.existsSync(/*turbopackIgnore: true*/ full)) {
+          const buf = fs.readFileSync(/*turbopackIgnore: true*/ full);
           buf.matchedName = path.basename(full);
           return buf;
         }
@@ -269,9 +289,9 @@ export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd
     // 2. Coincidencia por slug completo: ej. nanotecnologia-aplicada.png
     if (fullSlug) {
       for (const ext of ['png', 'jpg', 'jpeg']) {
-        const full = path.join(dir, `${fullSlug}.${ext}`);
-        if (fs.existsSync(full)) {
-          const buf = fs.readFileSync(full);
+        const full = path.join(/*turbopackIgnore: true*/ dir, `${fullSlug}.${ext}`);
+        if (fs.existsSync(/*turbopackIgnore: true*/ full)) {
+          const buf = fs.readFileSync(/*turbopackIgnore: true*/ full);
           buf.matchedName = path.basename(full);
           return buf;
         }
@@ -281,9 +301,9 @@ export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd
     // 3. Coincidencia por primera palabra clave: ej. polimeros.png
     if (firstWord && firstWord.length > 3) {
       for (const ext of ['png', 'jpg', 'jpeg']) {
-        const keyp = path.join(dir, `${firstWord}.${ext}`);
-        if (fs.existsSync(keyp)) {
-          const buf = fs.readFileSync(keyp);
+        const keyp = path.join(/*turbopackIgnore: true*/ dir, `${firstWord}.${ext}`);
+        if (fs.existsSync(/*turbopackIgnore: true*/ keyp)) {
+          const buf = fs.readFileSync(/*turbopackIgnore: true*/ keyp);
           buf.matchedName = path.basename(keyp);
           return buf;
         }
@@ -292,12 +312,12 @@ export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd
 
     // 4. Búsqueda por coincidencia parcial en nombres de archivo
     try {
-      const files = fs.readdirSync(dir);
+      const files = fs.readdirSync(/*turbopackIgnore: true*/ dir);
       for (const file of files) {
         const lower = file.toLowerCase();
         if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
           if (firstWord && firstWord.length > 3 && lower.includes(firstWord)) {
-            const buf = fs.readFileSync(path.join(dir, file));
+            const buf = fs.readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ dir, file));
             buf.matchedName = file;
             return buf;
           }
@@ -308,10 +328,13 @@ export function findTemplateForEvent(eventOrCert = '', projectRoot = process.cwd
     }
 
     // 5. Plantilla general por defecto
-    for (const defName of ['plantilla.png', 'plantilla.jpg', 'template.png']) {
-      const defPath = path.join(dir, defName);
-      if (fs.existsSync(defPath)) {
-        const buf = fs.readFileSync(defPath);
+    const defaultNames = isReco
+      ? ['reconocimiento.png', 'reconocimiento.jpg', 'plantilla.png', 'plantilla.jpg', 'template.png']
+      : ['estandar.png', 'estandar.jpg', 'plantilla.png', 'plantilla.jpg', 'template.png'];
+    for (const defName of defaultNames) {
+      const defPath = path.join(/*turbopackIgnore: true*/ dir, defName);
+      if (fs.existsSync(/*turbopackIgnore: true*/ defPath)) {
+        const buf = fs.readFileSync(/*turbopackIgnore: true*/ defPath);
         buf.matchedName = defName;
         return buf;
       }
@@ -383,18 +406,147 @@ function drawFallbackDesign(page, width, height, fonts) {
 }
 
 /**
- * Carga de forma segura un archivo de fuente si existe en el disco.
+ * Lee y cachea en memoria los bytes de una fuente para no repetir lecturas de disco.
  */
-async function tryEmbedFont(doc, filePath) {
+async function getCachedFontBytes(filePath) {
+  if (fontBytesCache.has(filePath)) {
+    return fontBytesCache.get(filePath);
+  }
   try {
-    if (fs.existsSync(filePath)) {
-      const bytes = await fs.promises.readFile(filePath);
-      return await doc.embedFont(bytes);
+    if (fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
+      const bytes = await fs.promises.readFile(/*turbopackIgnore: true*/ filePath);
+      fontBytesCache.set(filePath, bytes);
+      return bytes;
     }
   } catch (err) {
     console.warn(`No se pudo cargar la fuente ${filePath}:`, err.message);
   }
+  fontBytesCache.set(filePath, null);
   return null;
+}
+
+/**
+ * Incrusta en `doc` únicamente las familias de fuente solicitadas, usando caché de bytes.
+ */
+async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
+  const fontsDir = path.join(/*turbopackIgnore: true*/ projectRoot, 'public', 'fonts');
+  const familyFileMap = {
+    bold: ['stolzl_bold.otf'],
+    medium: ['stolzl_medium.otf'],
+    regular: ['stolzl_regular.otf'],
+    niconne: ['niconne_regular.ttf'],
+    youngest: ['the_youngest.otf', 'youngest.otf'],
+    garamond: ['eb_garamond.ttf'],
+    eb_garamond: ['eb_garamond.ttf'],
+    advisor: ['eb_garamond.ttf'],
+    serif: ['eb_garamond.ttf'],
+  };
+
+  const embeddedByFile = new Map();
+  const embedFamily = async (family) => {
+    const candidates = familyFileMap[family] || familyFileMap.regular;
+    for (const fileName of candidates) {
+      const fullPath = path.join(/*turbopackIgnore: true*/ fontsDir, fileName);
+      if (embeddedByFile.has(fullPath)) {
+        const cached = embeddedByFile.get(fullPath);
+        if (cached) return cached;
+        continue;
+      }
+      const bytes = await getCachedFontBytes(fullPath);
+      if (bytes) {
+        const font = await doc.embedFont(bytes);
+        embeddedByFile.set(fullPath, font);
+        return font;
+      }
+      embeddedByFile.set(fullPath, null);
+    }
+    return null;
+  };
+
+  const uniqueFamilies = Array.from(new Set([...neededFamilies, 'regular']));
+  const loaded = {};
+  await Promise.all(
+    uniqueFamilies.map(async (fam) => {
+      loaded[fam] = await embedFamily(fam);
+    })
+  );
+
+  const fallback = loaded.regular || Object.values(loaded).find(Boolean) || null;
+  return new Proxy(loaded, {
+    get(target, prop) {
+      return target[prop] || fallback;
+    },
+  });
+}
+
+/**
+ * Genera o recupera de caché un PDF base con la plantilla ya embebida para evitar
+ * decodificar/recomprimir la imagen PNG/JPG en cada descarga.
+ */
+async function loadBaseTemplateDocument(templateBuffer, templateName = '') {
+  const cacheKey =
+    templateName ||
+    `${templateBuffer.length}:${templateBuffer.subarray(0, 16).toString('hex')}`;
+
+  let basePdfBytes = baseTemplatePdfCache.get(cacheKey);
+  if (!basePdfBytes) {
+    const baseDoc = await PDFDocument.create();
+    let bgImage;
+    try {
+      bgImage = await baseDoc.embedPng(templateBuffer);
+    } catch (ePng) {
+      bgImage = await baseDoc.embedJpg(templateBuffer);
+    }
+    const basePage = baseDoc.addPage([bgImage.width, bgImage.height]);
+    basePage.drawImage(bgImage, {
+      x: 0,
+      y: 0,
+      width: bgImage.width,
+      height: bgImage.height,
+    });
+    basePdfBytes = await baseDoc.save();
+    setBoundedCache(baseTemplatePdfCache, cacheKey, basePdfBytes);
+  }
+
+  return await PDFDocument.load(basePdfBytes);
+}
+
+/**
+ * Dibuja un código QR 100% vectorial directamente sobre la página PDF
+ * sin generar ni incrustar imágenes PNG ni codificar en Base64.
+ */
+function drawVectorQrCode(page, verifyUrl, { x, y, size, margin = 1 }) {
+  const qr = QRCode.create(verifyUrl, { errorCorrectionLevel: 'M' });
+  const moduleCount = qr.modules.size;
+  const totalModules = moduleCount + margin * 2;
+  const moduleSize = size / totalModules;
+
+  // Fondo blanco sólido
+  page.drawRectangle({
+    x,
+    y,
+    width: size,
+    height: size,
+    color: rgb(1, 1, 1),
+  });
+
+  const black = rgb(0, 0, 0);
+  // Pequeño solapamiento para evitar líneas subpíxel entre módulos en visores PDF
+  const overlap = Math.min(0.15, moduleSize * 0.04);
+
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      if (qr.modules.get(row, col)) {
+        page.drawRectangle({
+          x: x + (margin + col) * moduleSize,
+          y: y + size - (margin + row + 1) * moduleSize,
+          width: moduleSize + overlap,
+          height: moduleSize + overlap,
+          color: black,
+        });
+      }
+    }
+  }
 }
 
 /**
@@ -415,51 +567,6 @@ export async function generateCertificatePdf({
     },
   };
 
-  const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-
-  // Cargar fuentes oficiales Stolzl
-  const fontsDir = path.join(projectRoot, 'public', 'fonts');
-  const boldPath = path.join(fontsDir, 'stolzl_bold.otf');
-  const mediumPath = path.join(fontsDir, 'stolzl_medium.otf');
-  const regularPath = path.join(fontsDir, 'stolzl_regular.otf');
-
-  // Fuentes para certificados de reconocimiento
-  const niconnePath = path.join(fontsDir, 'niconne_regular.ttf');
-  const youngestOtfPath = path.join(fontsDir, 'the_youngest.otf');
-  const youngestAltPath = path.join(fontsDir, 'youngest.otf');
-  const garamondPath = path.join(fontsDir, 'eb_garamond.ttf');
-
-  const [
-    fontBold,
-    fontMedium,
-    fontRegular,
-    fontNiconne,
-    fontYoungestOtf,
-    fontYoungestAlt,
-    fontGaramond,
-  ] = await Promise.all([
-    tryEmbedFont(doc, boldPath),
-    tryEmbedFont(doc, mediumPath),
-    tryEmbedFont(doc, regularPath),
-    tryEmbedFont(doc, niconnePath),
-    tryEmbedFont(doc, youngestOtfPath),
-    tryEmbedFont(doc, youngestAltPath),
-    tryEmbedFont(doc, garamondPath),
-  ]);
-
-  const fonts = {
-    bold: fontBold || fontRegular,
-    medium: fontMedium || fontRegular,
-    regular: fontRegular,
-    niconne: fontNiconne || fontBold || fontRegular,
-    youngest: fontYoungestOtf || fontYoungestAlt || fontGaramond || fontRegular,
-    garamond: fontGaramond || fontRegular,
-    eb_garamond: fontGaramond || fontRegular,
-    advisor: fontGaramond || fontRegular,
-    serif: fontGaramond || fontRegular,
-  };
-
   // Buscar plantilla específica para el evento o la plantilla general
   let effectiveTemplate = templateBuffer;
   let templateName = templateBuffer?.matchedName || '';
@@ -471,85 +578,101 @@ export async function generateCertificatePdf({
     }
   }
 
-  // Detectar si aplica el estilo de reconocimiento
+  // Detectar si aplica el estilo de reconocimiento antes de incrustar fuentes
   const isRecognition =
     Boolean(config.forceRecognition) ||
     isRecognitionCertificate(cert, templateName);
 
-  // Crear página (con dimensiones exactas de la plantilla o tamaño A4)
+  // Crear o clonar documento desde caché de plantilla
+  let doc;
   let page;
   let pageWidth = mergedConfig.defaultWidth;
   let pageHeight = mergedConfig.defaultHeight;
+  let usedFallbackDesign = false;
 
   if (effectiveTemplate) {
     try {
-      let bgImage;
-      try {
-        bgImage = await doc.embedPng(effectiveTemplate);
-      } catch (ePng) {
-        bgImage = await doc.embedJpg(effectiveTemplate);
-      }
-
-      pageWidth = bgImage.width;
-      pageHeight = bgImage.height;
-      page = doc.addPage([pageWidth, pageHeight]);
-      page.drawImage(bgImage, {
-        x: 0,
-        y: 0,
-        width: pageWidth,
-        height: pageHeight,
-      });
+      doc = await loadBaseTemplateDocument(effectiveTemplate, templateName);
+      page = doc.getPage(0);
+      const size = page.getSize();
+      pageWidth = size.width;
+      pageHeight = size.height;
     } catch (errImg) {
       console.warn('No se pudo procesar la imagen de plantilla, usando diseño base:', errImg.message);
+      doc = await PDFDocument.create();
       page = doc.addPage([pageWidth, pageHeight]);
-      drawFallbackDesign(page, pageWidth, pageHeight, fonts);
+      usedFallbackDesign = true;
     }
   } else {
+    doc = await PDFDocument.create();
     page = doc.addPage([pageWidth, pageHeight]);
+    usedFallbackDesign = true;
+  }
+
+  doc.registerFontkit(fontkit);
+
+  // Cargar e incrustar únicamente las fuentes necesarias para este certificado
+  const usesTemplateLayout = isRecognition || !usedFallbackDesign;
+  const neededFamilies = usesTemplateLayout
+    ? [
+        mergedConfig.reconocimiento.name?.fontFamily || 'niconne',
+        mergedConfig.reconocimiento.paragraph?.fontFamily || 'garamond',
+      ]
+    : [
+        'bold',
+        'medium',
+        'regular',
+        mergedConfig.name?.fontFamily || 'bold',
+        ...(mergedConfig.event?.enabled ? [mergedConfig.event?.fontFamily || 'medium'] : []),
+        ...(mergedConfig.date?.enabled ? [mergedConfig.date?.fontFamily || 'regular'] : []),
+        ...(mergedConfig.codeText?.enabled ? [mergedConfig.codeText?.fontFamily || 'regular'] : []),
+      ];
+
+  const fonts = await loadSelectiveFonts(doc, projectRoot, neededFamilies);
+
+  if (usedFallbackDesign) {
     drawFallbackDesign(page, pageWidth, pageHeight, fonts);
   }
 
   // =========================================================================
-  // CASO 1: CERTIFICADO DE RECONOCIMIENTO (Capítulo Estudiantil ACS UNMSM)
+  // CASO 1 y 2: CERTIFICADO CON PLANTILLA (Reconocimiento y Estándar)
   // =========================================================================
-  if (isRecognition) {
+  if (usesTemplateLayout) {
     const recoConfig = mergedConfig.reconocimiento;
     const scaleX = pageWidth / 2000;
     const scaleY = pageHeight / 1414;
     const uniformScale = Math.min(scaleX, scaleY);
 
-    // 1. Estampar Código QR dentro del recuadro negro superior derecho
+    // 1. Tapar el recuadro negro superior derecho con blanco y estampar el QR más pequeño centrado
     // El recuadro negro en la plantilla 2000x1414 está en x:[1487, 1837] (w:350) e y:[880, 1229] (h:349)
     const certId = cert.id_certificado || cert.id || 'ACS-DEMO';
     const verifyUrl = `${mergedConfig.baseUrl.replace(/\/$/, '')}/${encodeURIComponent(certId)}`;
 
-    const qrPngDataUrl = await QRCode.toDataURL(verifyUrl, {
-      margin: 1,
-      width: 400,
-      color: {
-        dark: '#000000',
-        light: '#ffffff',
-      },
+    const coverX = recoConfig.qrCover?.x ?? 1480;
+    const coverY = recoConfig.qrCover?.y ?? 873;
+    const coverW = recoConfig.qrCover?.width ?? 362;
+    const coverH = recoConfig.qrCover?.height ?? 362;
+
+    page.drawRectangle({
+      x: coverX * scaleX,
+      y: coverY * scaleY,
+      width: coverW * scaleX,
+      height: coverH * scaleY,
+      color: rgb(1, 1, 1),
     });
 
-    const qrImage = await doc.embedPng(qrPngDataUrl);
-    const boxX = 1487;
-    const boxY = 880;
-    const boxW = 350;
-    const boxH = 349;
-
-    const baseQrSize = recoConfig.qr?.size ?? 320;
+    const baseQrSize = recoConfig.qr?.size ?? 235;
     const qrTargetSize = baseQrSize * uniformScale;
 
-    // Usar las coordenadas configuradas por el usuario (o centrar por defecto si no están definidas)
-    const qrTargetX = (recoConfig.qr?.x ?? (boxX + (boxW - baseQrSize) / 2)) * scaleX;
-    const qrTargetY = (recoConfig.qr?.y ?? (boxY + (boxH - baseQrSize) / 2)) * scaleY;
+    // Centrar el QR dentro del área tapada (o usar coordenadas explícitas si se configuraron)
+    const qrTargetX = (recoConfig.qr?.x ?? (coverX + (coverW - baseQrSize) / 2)) * scaleX;
+    const qrTargetY = (recoConfig.qr?.y ?? (coverY + (coverH - baseQrSize) / 2)) * scaleY;
 
-    page.drawImage(qrImage, {
+    drawVectorQrCode(page, verifyUrl, {
       x: qrTargetX,
       y: qrTargetY,
-      width: qrTargetSize,
-      height: qrTargetSize,
+      size: qrTargetSize,
+      margin: 1,
     });
 
     // 2. Limpiar texto estático con corchetes [cargo], [area], [fecha] de la plantilla
@@ -642,15 +765,17 @@ export async function generateCertificatePdf({
 
     const fechaClean = fixMojibake(String(cert.periodo || cert.fecha || '2025 - 2026').trim());
 
+    const maxParaWidth = (recoConfig.paragraph?.maxWidth ?? 1480) * scaleX;
     let lines = [];
+
     if (cert.descripcion || cert.texto) {
       lines = wrapTextIntoLines(
         cert.descripcion || cert.texto,
         recoTextFont,
         effectiveParaSize,
-        (recoConfig.paragraph?.maxWidth ?? 1480) * scaleX
+        maxParaWidth
       );
-    } else {
+    } else if (isRecognition) {
       // Si es Presidente/a, Tesorero/a, Secretario/a General, etc., o no hay área, se elimina "en el área de "
       const areaPhrase = (isSinArea || !areaClean) ? '' : ` en el área de ${areaClean}`;
       const fullText = `Por su destacada y comprometida participación como ${cargoClean} del capítulo estudiantil ACS UNMSM${areaPhrase}, durante el periodo ${fechaClean}, demostrando excelencia y dedicación.`;
@@ -659,12 +784,56 @@ export async function generateCertificatePdf({
         fullText,
         recoTextFont,
         effectiveParaSize,
-        (recoConfig.paragraph?.maxWidth ?? 1480) * scaleX
+        maxParaWidth
       );
+    } else {
+      // Formato Estándar (Webinars, Talleres, Conferencias, etc. sin cargo)
+      const areaBase = fixMojibake(String(cert.area || '').trim())
+        .replace(/^asistencia\s+(?:a\s+la\s+|al\s+|a\s+|en\s+)?/i, '')
+        .trim();
+      const areaText = areaBase
+        ? areaBase.charAt(0).toLowerCase() + areaBase.slice(1)
+        : 'evento';
+
+      const line1 = `Por su asistencia y participación en el ${areaText}`;
+
+      const rawEvento = fixMojibake(String(cert.evento || cert.nombre_evento || '').trim());
+      const eventoLines = rawEvento
+        ? wrapTextIntoLines(
+            /^[“"«].*[”"»]\.?$/.test(rawEvento) ? rawEvento : `“${rawEvento}”.`,
+            recoTextFont,
+            effectiveParaSize,
+            maxParaWidth
+          )
+        : [];
+
+      const fechaStd = fixMojibake(String(cert.fecha || cert.periodo || '').trim());
+      const fechaPhrase = fechaStd ? `, llevado a cabo el ${fechaStd}` : '';
+
+      const rawCreditaje = fixMojibake(String(cert.creditaje || cert.horas || '').trim())
+        .replace(/\bcreditaje\b/gi, 'creditaje');
+      let creditajePhrase = '';
+      if (rawCreditaje) {
+        if (/^creditaje\b/i.test(rawCreditaje)) {
+          creditajePhrase = `, con un ${rawCreditaje}`;
+        } else if (/^\d+$/.test(rawCreditaje)) {
+          creditajePhrase = `, con un creditaje de ${rawCreditaje} ${Number(rawCreditaje) === 1 ? 'hora académica' : 'horas académicas'}`;
+        } else {
+          creditajePhrase = `, con un creditaje de ${rawCreditaje}`;
+        }
+      }
+
+      const orgText = `Organizado por el ACS UNMSM Student Chapter${fechaPhrase}${creditajePhrase}.`;
+      const orgLines = wrapTextIntoLines(orgText, recoTextFont, effectiveParaSize, maxParaWidth);
+
+      lines = [line1, ...eventoLines, ...orgLines];
     }
 
-    const startY = (recoConfig.paragraph?.y ?? 565) * scaleY;
-    const lineSpacing = (recoConfig.paragraph?.lineHeight ?? 53) * scaleY;
+    const baseStartY = (recoConfig.paragraph?.y ?? 565) * scaleY;
+    const baseLineSpacing = (recoConfig.paragraph?.lineHeight ?? 56) * scaleY;
+    // Si el texto estándar ocupa 4+ líneas, subir ligeramente el inicio y ajustar el interlineado para mantener buena separación sin tocar firmas
+    const startY = !isRecognition && lines.length >= 4 ? baseStartY + 17 * scaleY : baseStartY;
+    const lineSpacing = !isRecognition && lines.length >= 4 ? 45 * scaleY : baseLineSpacing;
     const paraColor = hexToRgb(recoConfig.paragraph?.colorHex || '#1e293b');
 
     lines.forEach((line, lineIdx) => {
@@ -685,7 +854,7 @@ export async function generateCertificatePdf({
   }
 
   // =========================================================================
-  // CASO 2: CERTIFICADO ESTÁNDAR (Webinars, Talleres, Ponencias)
+  // CASO FALLBACK (Sin imagen de plantilla, diseño A4 generado)
   // =========================================================================
 
   // 1. Estampar Nombre del Participante (Centrado horizontalmente)
@@ -744,29 +913,19 @@ export async function generateCertificatePdf({
     });
   }
 
-  // 4. Generar y Estampar Código QR Oficial
+  // 4. Generar y Estampar Código QR Oficial (vectorial)
   const certId = cert.id_certificado || cert.id || 'ACS-DEMO';
   const verifyUrl = `${mergedConfig.baseUrl.replace(/\/$/, '')}/${encodeURIComponent(certId)}`;
 
-  const qrPngDataUrl = await QRCode.toDataURL(verifyUrl, {
-    margin: 1,
-    width: 280,
-    color: {
-      dark: '#000000',
-      light: '#ffffff',
-    },
-  });
-
-  const qrImage = await doc.embedPng(qrPngDataUrl);
   const qrSide = (pageHeight * (mergedConfig.qr.sizePercent || 14)) / 100;
   const qrX = (pageWidth * (mergedConfig.qr.xPercent || 82)) / 100;
   const qrY = (pageHeight * (mergedConfig.qr.yPercent || 9)) / 100;
 
-  page.drawImage(qrImage, {
+  drawVectorQrCode(page, verifyUrl, {
     x: qrX,
     y: qrY,
-    width: qrSide,
-    height: qrSide,
+    size: qrSide,
+    margin: 1,
   });
 
   // 5. Estampar código textual debajo del QR

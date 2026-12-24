@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { read as readXlsx, utils as xlsxUtils } from 'xlsx';
-import { generateCertificatePdf, DEFAULT_CERTIFICATE_CONFIG, findTemplateForEvent, fixMojibake } from '../src/lib/certificateGenerator.js';
+import { generateCertificatePdf, DEFAULT_CERTIFICATE_CONFIG, findTemplateForEvent, fixMojibake, isRecognitionCertificate } from '../src/lib/certificateGenerator.js';
 import { isCertificatePdfEnabled } from '../src/lib/certificates.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -219,6 +219,84 @@ function parseArgs() {
   return { eventFilter, customFile, forceOverwrite, fromSupabase };
 }
 
+const remoteTemplateCache = new Map();
+
+function ensureEnvLoaded() {
+  for (const envFile of ['.env.local', '.env']) {
+    const envPath = path.join(rootDir, envFile);
+    if (fs.existsSync(envPath)) {
+      try {
+        const lines = fs.readFileSync(envPath, 'utf-8').split('\n');
+        lines.forEach((line) => {
+          const match = line.match(/^\s*([^#\s=]+)\s*=\s*(.*)$/);
+          if (match) {
+            const key = match[1];
+            let value = match[2].trim();
+            if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+              value = value.slice(1, -1);
+            }
+            if (!process.env[key]) process.env[key] = value;
+          }
+        });
+      } catch (e) {
+        // Ignorar
+      }
+    }
+  }
+}
+
+async function resolveTemplateBuffer(cert) {
+  const localTemplate = findTemplateForEvent(cert, rootDir);
+  if (localTemplate) return localTemplate;
+
+  const isReco = isRecognitionCertificate(cert);
+  const defaultFile = isReco ? 'reconocimiento.png' : 'estandar.png';
+  const cacheKey = cert?.plantilla || defaultFile;
+
+  if (remoteTemplateCache.has(cacheKey)) {
+    return remoteTemplateCache.get(cacheKey);
+  }
+
+  ensureEnvLoaded();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseKey) return null;
+
+  try {
+    const { createClient } = await import('@supabase/supabase-js');
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    const bucketsToTry = ['certificados', 'eventos', 'noticias'];
+    const p = String(cert?.plantilla || '').trim();
+    const filesToTry = p
+      ? [p, `${p}.png`, `${p}.jpg`, `certificados/${p}`, `certificados/${p}.png`, `plantillas/${p}`, `plantillas/${p}.png`, defaultFile]
+      : isReco
+        ? ['reconocimiento.png', 'certificados/reconocimiento.png', 'plantillas/reconocimiento.png']
+        : ['estandar.png', 'estandar.jpg', 'estandar', 'certificados/estandar.png', 'plantillas/estandar.png'];
+
+    for (const bucket of bucketsToTry) {
+      for (const filePath of filesToTry) {
+        try {
+          const { data, error } = await supabase.storage.from(bucket).download(filePath);
+          if (!error && data) {
+            const arrayBuffer = await data.arrayBuffer();
+            const buf = Buffer.from(arrayBuffer);
+            buf.matchedName = filePath.split('/').pop() || defaultFile;
+            remoteTemplateCache.set(cacheKey, buf);
+            return buf;
+          }
+        } catch (e) {
+          // Continuar
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️  No se pudo descargar plantilla desde Supabase Storage:', err.message);
+  }
+
+  remoteTemplateCache.set(cacheKey, null);
+  return null;
+}
+
 async function main() {
   console.log('\n======================================================');
   console.log('🎓 GENERADOR MASIVO DE CERTIFICADOS ACS UNMSM');
@@ -369,9 +447,13 @@ async function main() {
         continue;
       }
 
+      // Obtener plantilla (local o desde Supabase Storage)
+      const templateBuffer = await resolveTemplateBuffer(cert);
+
       // Generar el PDF
       const pdfBytes = await generateCertificatePdf({
         cert,
+        templateBuffer,
         config,
         projectRoot: rootDir,
       });

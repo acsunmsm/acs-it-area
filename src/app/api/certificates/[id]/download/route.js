@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '@/src/lib/supabase-server';
 import { findCertificatesByDni, isCertificatePdfEnabled } from '@/src/lib/certificates';
-import { generateCertificatePdf, findTemplateForEvent } from '@/src/lib/certificateGenerator';
+import { generateCertificatePdf, findTemplateForEvent, isRecognitionCertificate } from '@/src/lib/certificateGenerator';
 
-// Caché en memoria para evitar volver a descargar la plantilla de Supabase en cada petición
-let cachedTemplateBuffer = null;
+// Caché en memoria por clave de plantilla para evitar re-descargar de Supabase en cada petición
+const templateCache = new Map();
 
 async function getTemplateBuffer(targetCert) {
   // 1. Intentar leer desde el disco local primero (por ejemplo en entorno local)
@@ -15,13 +15,31 @@ async function getTemplateBuffer(targetCert) {
     // Continuar con Supabase Storage
   }
 
+  const isReco = isRecognitionCertificate(targetCert);
+  const defaultFile = isReco ? 'reconocimiento.png' : 'estandar.png';
+  const cacheKey = targetCert?.plantilla || defaultFile;
+
   // 2. Si ya está en la memoria caché del servidor, reutilizarla inmediatamente
-  if (cachedTemplateBuffer) return cachedTemplateBuffer;
+  if (templateCache.has(cacheKey)) return templateCache.get(cacheKey);
 
   // 3. Descargar desde Supabase Storage (en producción / Vercel sin exponer firmas en Git)
   try {
     const bucketsToTry = ['certificados', 'eventos', 'noticias'];
-    const filesToTry = ['reconocimiento.png', 'certificados/reconocimiento.png', 'plantillas/reconocimiento.png'];
+    const p = String(targetCert?.plantilla || '').trim();
+    const filesToTry = p
+      ? [
+          p,
+          `${p}.png`,
+          `${p}.jpg`,
+          `certificados/${p}`,
+          `certificados/${p}.png`,
+          `plantillas/${p}`,
+          `plantillas/${p}.png`,
+          defaultFile,
+        ]
+      : isReco
+        ? ['reconocimiento.png', 'certificados/reconocimiento.png', 'plantillas/reconocimiento.png']
+        : ['estandar.png', 'estandar.jpg', 'estandar', 'certificados/estandar.png', 'plantillas/estandar.png'];
 
     for (const bucket of bucketsToTry) {
       for (const filePath of filesToTry) {
@@ -30,8 +48,8 @@ async function getTemplateBuffer(targetCert) {
           if (!error && data) {
             const arrayBuffer = await data.arrayBuffer();
             const buf = Buffer.from(arrayBuffer);
-            buf.matchedName = 'reconocimiento.png';
-            cachedTemplateBuffer = buf;
+            buf.matchedName = filePath.split('/').pop() || defaultFile;
+            templateCache.set(cacheKey, buf);
             return buf;
           }
         } catch (e) {
@@ -90,14 +108,66 @@ export async function GET(request, { params }) {
       projectRoot: process.cwd(),
     });
 
-    const safeName = (targetCert.nombre_persona || 'Participante')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9_\- ]/g, '')
-      .trim()
-      .replace(/\s+/g, '_');
+    const sanitizePart = (text = '', maxLen = 50) =>
+      String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_\- ]/g, '')
+        .trim()
+        .replace(/\s+/g, '_')
+        .slice(0, maxLen)
+        .replace(/_+$/, '');
 
-    const fileName = `Certificado_${safeName}.pdf`;
+    const formatShortDate = (raw = '') => {
+      const str = String(raw || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+      if (!str) return '';
+
+      // 1. ISO YYYY-MM-DD
+      const iso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (iso) {
+        return `${iso[3].padStart(2, '0')}-${iso[2].padStart(2, '0')}-${iso[1].slice(-2)}`;
+      }
+
+      // 2. DD/MM/YYYY or DD-MM-YY
+      const dmy = str.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+      if (dmy) {
+        return `${dmy[1].padStart(2, '0')}-${dmy[2].padStart(2, '0')}-${dmy[3].slice(-2)}`;
+      }
+
+      // 3. "día 01 de octubre de 2026"
+      const months = {
+        enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
+        julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10', noviembre: '11', diciembre: '12',
+        january: '01', february: '02', march: '03', april: '04', may: '05', june: '06',
+        july: '07', august: '08', september: '09', october: '10', november: '11', december: '12',
+      };
+      const textMatch = str.match(/(\d{1,2})\s+de\s+([a-z]+)\s+(?:de\s+|del\s+)?(\d{2,4})/);
+      if (textMatch && months[textMatch[2]]) {
+        return `${textMatch[1].padStart(2, '0')}-${months[textMatch[2]]}-${textMatch[3].slice(-2)}`;
+      }
+
+      return sanitizePart(raw, 20);
+    };
+
+    const rawAreaClean = String(targetCert.area || '')
+      .replace(/^asistencia\s+(?:a\s+la\s+|al\s+|a\s+|en\s+)?/i, '')
+      .trim();
+
+    const rawType = isRecognitionCertificate(targetCert)
+      ? 'Reconocimiento'
+      : rawAreaClean || targetCert.tipo || 'Certificado';
+
+    const safeType = sanitizePart(rawType, 25) || 'Certificado';
+    const safeName = sanitizePart(targetCert.nombre_persona || 'Participante', 50) || 'Participante';
+    const safeDate = formatShortDate(targetCert.fecha || targetCert.periodo || '');
+
+    const fileName = safeDate
+      ? `${safeType}-${safeName}-${safeDate}.pdf`
+      : `${safeType}-${safeName}.pdf`;
 
     return new NextResponse(pdfBytes, {
       status: 200,

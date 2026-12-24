@@ -40,21 +40,25 @@ export async function findCertificatesByDni(db, query) {
 
 /**
  * Determina si un certificado tiene habilitada la generación y descarga en formato PDF.
- * Actualmente habilitado únicamente para Certificados de Reconocimiento.
- * Para eventos como Nanotecnología, webinars, conferencias o talleres, se mantiene deshabilitado.
+ * Habilitado para Certificados de Reconocimiento y Certificados Estándar (webinars, talleres, asistencia).
  */
 export function isCertificatePdfEnabled(cert) {
   if (!cert) return false;
   const tipo = String(cert.tipo || '').toLowerCase();
   const area = String(cert.area || '').toLowerCase();
   const evento = String(cert.evento || '').toLowerCase();
+  const plantilla = String(cert.plantilla || '').toLowerCase();
 
-  // Si tiene asignada columna miembro, cargo o periodo (reconocimientos de gestión)
+  // Reconocimientos de gestión
   if (cert.miembro || cert.cargo || cert.periodo) return true;
-
   if (/reconocimiento|directiva|miembro/i.test(tipo)) return true;
   if (/reconocimiento/i.test(area)) return true;
   if (/reconocimiento/i.test(evento)) return true;
+
+  // Certificados estándar (asistencia, webinars, talleres, o plantilla explícita)
+  if (plantilla.includes('estandar')) return true;
+  if (cert.creditaje || cert.horas) return true;
+  if (/estandar|asistencia|webinar|taller|conferencia/i.test(`${tipo} ${area}`)) return true;
 
   return false;
 }
