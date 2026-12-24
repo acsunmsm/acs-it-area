@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
@@ -513,6 +514,36 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
 }
 
 /**
+ * Genera o recupera de caché un PDF base con la plantilla ya embebida para evitar
+ * decodificar/recomprimir la imagen PNG/JPG en cada descarga.
+ */
+async function loadBaseTemplateDocument(templateBuffer) {
+  const cacheKey = createHash('sha256').update(templateBuffer).digest('hex');
+
+  let basePdfBytes = baseTemplatePdfCache.get(cacheKey);
+  if (!basePdfBytes) {
+    const baseDoc = await PDFDocument.create();
+    let bgImage;
+    try {
+      bgImage = await baseDoc.embedPng(templateBuffer);
+    } catch (ePng) {
+      bgImage = await baseDoc.embedJpg(templateBuffer);
+    }
+    const basePage = baseDoc.addPage([bgImage.width, bgImage.height]);
+    basePage.drawImage(bgImage, {
+      x: 0,
+      y: 0,
+      width: bgImage.width,
+      height: bgImage.height,
+    });
+    basePdfBytes = await baseDoc.save();
+    setBoundedCache(baseTemplatePdfCache, cacheKey, basePdfBytes);
+  }
+
+  return await PDFDocument.load(basePdfBytes);
+}
+
+/**
  * Dibuja un código QR 100% vectorial directamente sobre la página PDF
  * sin generar ni incrustar imágenes PNG ni codificar en Base64.
  */
@@ -593,7 +624,7 @@ export async function generateCertificatePdf({
 
   if (effectiveTemplate) {
     try {
-      doc = await loadBaseTemplateDocument(effectiveTemplate, templateName);
+      doc = await loadBaseTemplateDocument(effectiveTemplate);
       page = doc.getPage(0);
       const size = page.getSize();
       pageWidth = size.width;
