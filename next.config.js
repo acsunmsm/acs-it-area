@@ -8,7 +8,7 @@ const nextConfig = {
   allowedDevOrigins: ['192.168.1.59'],
 
   outputFileTracingIncludes: {
-    '/api/certificates/[id]/download': [
+    '/*': [
       './public/fonts/**/*',
       './certificados_plantillas/**/*',
     ],
@@ -39,8 +39,6 @@ const nextConfig = {
       },
     ],
   },
-
-  // i18n se gestiona por next-intl, no es necesario aquí
 };
 
 module.exports = withNextIntl(nextConfig);
