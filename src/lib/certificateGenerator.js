@@ -1,4 +1,4 @@
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import QRCode from 'qrcode';
 import fs from 'fs';
@@ -454,9 +454,13 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
       }
       const bytes = await getCachedFontBytes(fullPath);
       if (bytes) {
-        const font = await doc.embedFont(bytes);
-        embeddedByFile.set(fullPath, font);
-        return font;
+        try {
+          const font = await doc.embedFont(bytes);
+          embeddedByFile.set(fullPath, font);
+          return font;
+        } catch (err) {
+          console.warn(`No se pudo incrustar la fuente ${fullPath}:`, err.message);
+        }
       }
       embeddedByFile.set(fullPath, null);
     }
@@ -471,10 +475,34 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     })
   );
 
-  const fallback = loaded.regular || Object.values(loaded).find(Boolean) || null;
+  const fallbackRegular =
+    loaded.regular ||
+    Object.values(loaded).find(Boolean) ||
+    (await doc.embedFont(StandardFonts.Helvetica));
+
+  const fallbackBold =
+    loaded.bold ||
+    fallbackRegular ||
+    (await doc.embedFont(StandardFonts.HelveticaBold));
+
+  const fallbackSerif = await doc.embedFont(StandardFonts.TimesRoman);
+
+  const standardByFamily = {
+    bold: fallbackBold,
+    medium: fallbackRegular,
+    regular: fallbackRegular,
+    niconne: fallbackRegular,
+    youngest: fallbackRegular,
+    garamond: fallbackSerif,
+    eb_garamond: fallbackSerif,
+    advisor: fallbackSerif,
+    serif: fallbackSerif,
+  };
+
   return new Proxy(loaded, {
     get(target, prop) {
-      return target[prop] || fallback;
+      if (typeof prop !== 'string') return target[prop];
+      return target[prop] || standardByFamily[prop] || fallbackRegular;
     },
   });
 }
@@ -615,18 +643,18 @@ export async function generateCertificatePdf({
   const usesTemplateLayout = isRecognition || !usedFallbackDesign;
   const neededFamilies = usesTemplateLayout
     ? [
-        mergedConfig.reconocimiento.name?.fontFamily || 'niconne',
-        mergedConfig.reconocimiento.paragraph?.fontFamily || 'garamond',
-      ]
+      mergedConfig.reconocimiento.name?.fontFamily || 'niconne',
+      mergedConfig.reconocimiento.paragraph?.fontFamily || 'garamond',
+    ]
     : [
-        'bold',
-        'medium',
-        'regular',
-        mergedConfig.name?.fontFamily || 'bold',
-        ...(mergedConfig.event?.enabled ? [mergedConfig.event?.fontFamily || 'medium'] : []),
-        ...(mergedConfig.date?.enabled ? [mergedConfig.date?.fontFamily || 'regular'] : []),
-        ...(mergedConfig.codeText?.enabled ? [mergedConfig.codeText?.fontFamily || 'regular'] : []),
-      ];
+      'bold',
+      'medium',
+      'regular',
+      mergedConfig.name?.fontFamily || 'bold',
+      ...(mergedConfig.event?.enabled ? [mergedConfig.event?.fontFamily || 'medium'] : []),
+      ...(mergedConfig.date?.enabled ? [mergedConfig.date?.fontFamily || 'regular'] : []),
+      ...(mergedConfig.codeText?.enabled ? [mergedConfig.codeText?.fontFamily || 'regular'] : []),
+    ];
 
   const fonts = await loadSelectiveFonts(doc, projectRoot, neededFamilies);
 
@@ -800,11 +828,11 @@ export async function generateCertificatePdf({
       const rawEvento = fixMojibake(String(cert.evento || cert.nombre_evento || '').trim());
       const eventoLines = rawEvento
         ? wrapTextIntoLines(
-            /^[“"«].*[”"»]\.?$/.test(rawEvento) ? rawEvento : `“${rawEvento}”.`,
-            recoTextFont,
-            effectiveParaSize,
-            maxParaWidth
-          )
+          /^[“"«].*[”"»]\.?$/.test(rawEvento) ? rawEvento : `“${rawEvento}”.`,
+          recoTextFont,
+          effectiveParaSize,
+          maxParaWidth
+        )
         : [];
 
       const fechaStd = fixMojibake(String(cert.fecha || cert.periodo || '').trim());

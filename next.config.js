@@ -7,6 +7,13 @@ const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ['192.168.1.59'],
 
+  outputFileTracingIncludes: {
+    '/api/certificates/[id]/download': [
+      './public/fonts/**/*',
+      './certificados_plantillas/**/*',
+    ],
+  },
+
   async redirects() {
     return [
       {
