@@ -445,6 +445,13 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     serif: ['eb_garamond.ttf'],
   };
 
+  const isValidFontBytes = (bytes) => {
+    if (!bytes || bytes.length < 1024) return false;
+    const tag = Buffer.from(bytes.subarray(0, 4)).toString('ascii');
+    const magic = Buffer.from(bytes.subarray(0, 4)).readUInt32BE(0);
+    return tag === 'OTTO' || tag === 'true' || tag === 'wOFF' || tag === 'wOF2' || magic === 0x00010000;
+  };
+
   const loaded = {};
 
   for (const family of Array.from(new Set([...neededFamilies, 'regular', 'niconne']))) {
@@ -454,10 +461,15 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     for (const fileName of files) {
       for (const root of roots) {
         const fullPath = path.join(/*turbopackIgnore: true*/ root, 'public', 'fonts', fileName);
-        const bytes = await getCachedFontBytes(fullPath);
-        if (!bytes) continue;
+        const raw = await getCachedFontBytes(fullPath);
+        if (!raw) continue;
+        const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+        if (!isValidFontBytes(bytes)) {
+          console.error('[fonts] invalid font bytes:', fullPath, bytes.length);
+          continue;
+        }
         try {
-          embedded = await doc.embedFont(bytes, { subset: true });
+          embedded = await doc.embedFont(bytes);
           break;
         } catch (err) {
           console.error('[fonts] embedFont error:', fullPath, err?.message || err);
@@ -467,7 +479,7 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
     }
 
     if (!embedded) {
-      console.error('[fonts] missing in runtime:', family, files, roots);
+      console.error('[fonts] missing in runtime:', family, files);
     }
     loaded[family] = embedded;
   }
@@ -498,38 +510,6 @@ async function loadSelectiveFonts(doc, projectRoot, neededFamilies = []) {
       return target[prop] || fallbacks[prop] || fallbackRegular;
     },
   });
-}
-
-/**
- * Genera o recupera de caché un PDF base con la plantilla ya embebida para evitar
- * decodificar/recomprimir la imagen PNG/JPG en cada descarga.
- */
-async function loadBaseTemplateDocument(templateBuffer, templateName = '') {
-  const cacheKey =
-    templateName ||
-    `${templateBuffer.length}:${templateBuffer.subarray(0, 16).toString('hex')}`;
-
-  let basePdfBytes = baseTemplatePdfCache.get(cacheKey);
-  if (!basePdfBytes) {
-    const baseDoc = await PDFDocument.create();
-    let bgImage;
-    try {
-      bgImage = await baseDoc.embedPng(templateBuffer);
-    } catch (ePng) {
-      bgImage = await baseDoc.embedJpg(templateBuffer);
-    }
-    const basePage = baseDoc.addPage([bgImage.width, bgImage.height]);
-    basePage.drawImage(bgImage, {
-      x: 0,
-      y: 0,
-      width: bgImage.width,
-      height: bgImage.height,
-    });
-    basePdfBytes = await baseDoc.save();
-    setBoundedCache(baseTemplatePdfCache, cacheKey, basePdfBytes);
-  }
-
-  return await PDFDocument.load(basePdfBytes);
 }
 
 /**
