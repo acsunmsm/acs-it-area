@@ -20,7 +20,8 @@ async function getTemplateBuffer(targetCert) {
   const cacheKey = targetCert?.plantilla || defaultFile;
 
   // 2. Si ya está en la memoria caché del servidor, reutilizarla inmediatamente
-  if (templateCache.has(cacheKey)) return templateCache.get(cacheKey);
+  const cached = templateCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return cached.buffer;
 
   // 3. Descargar desde Supabase Storage (en producción / Vercel sin exponer firmas en Git)
   try {
@@ -49,7 +50,8 @@ async function getTemplateBuffer(targetCert) {
             const arrayBuffer = await data.arrayBuffer();
             const buf = Buffer.from(arrayBuffer);
             buf.matchedName = filePath.split('/').pop() || defaultFile;
-            templateCache.set(cacheKey, buf);
+            if (templateCache.size >= 20) templateCache.delete(templateCache.keys().next().value);
+            templateCache.set(cacheKey, { buffer: buf, expires: Date.now() + 300000 });
             return buf;
           }
         } catch (e) {
@@ -86,8 +88,9 @@ export async function GET(request, { params }) {
 
     let targetCert = certificados[0];
     if (specificCertId) {
-      const match = certificados.find((c) => c.id_certificado === specificCertId);
-      if (match) targetCert = match;
+      const match = certificados.find((c) => String(c.id_certificado) === specificCertId);
+      if (!match) return NextResponse.json({ error: 'Certificado no encontrado' }, { status: 404 });
+      targetCert = match;
     }
 
     // Validar si el certificado tiene la generación en PDF habilitada
@@ -174,7 +177,7 @@ export async function GET(request, { params }) {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="${fileName}"`,
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+        'Cache-Control': 'private, no-store',
       },
     });
   } catch (error) {
