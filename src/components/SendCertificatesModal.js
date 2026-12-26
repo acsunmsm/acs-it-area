@@ -15,6 +15,8 @@ export default function SendCertificatesModal({ show, onClose }) {
   const [rows, setRows] = useState([]);
   const [fileName, setFileName] = useState('');
   const [senderKey, setSenderKey] = useState('events');
+  const [senderName, setSenderName] = useState('');
+  const [signatureHtml, setSignatureHtml] = useState('');
   const [subject, setSubject] = useState(DEFAULT_SUBJECT);
   const [message, setMessage] = useState(DEFAULT_MESSAGE);
   const [sending, setSending] = useState(false);
@@ -103,6 +105,8 @@ export default function SendCertificatesModal({ show, onClose }) {
             subjectTemplate: subject,
             messageTemplate: message,
             senderKey,
+            senderName,
+            signatureHtml,
           }),
         });
 
@@ -171,6 +175,18 @@ export default function SendCertificatesModal({ show, onClose }) {
           </div>
 
           <div className="send-cert-section">
+            <label className="send-cert-label">Nombre del firmante (opcional)</label>
+            <input
+              type="text"
+              className="send-cert-input"
+              placeholder="Ej. Andres Sebastian Bailon Vento - ACS UNMSM"
+              value={senderName}
+              onChange={(e) => setSenderName(e.target.value)}
+              disabled={sending}
+            />
+          </div>
+
+          <div className="send-cert-section">
             <label className="send-cert-label">
               1. Sube tu Excel (<code>.xlsx</code> o <code>.csv</code>) con columnas: <strong>correo</strong>, <strong>nombre</strong>, <strong>evento</strong> (opcional: <code>dni</code>)
             </label>
@@ -202,6 +218,18 @@ export default function SendCertificatesModal({ show, onClose }) {
               className="send-cert-textarea"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              disabled={sending}
+            />
+          </div>
+
+          <div className="send-cert-section">
+            <label className="send-cert-label">4. Firma en HTML (opcional — pega el código HTML de tu firma)</label>
+            <textarea
+              rows={3}
+              className="send-cert-textarea"
+              placeholder="<table>...</table> o <div>...</div>"
+              value={signatureHtml}
+              onChange={(e) => setSignatureHtml(e.target.value)}
               disabled={sending}
             />
           </div>

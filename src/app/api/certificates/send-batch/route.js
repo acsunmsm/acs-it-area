@@ -101,7 +101,7 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { items = [], subjectTemplate, messageTemplate, senderKey = 'events' } = body || {};
+    const { items = [], subjectTemplate, messageTemplate, senderKey = 'events', senderName = '', signatureHtml = '' } = body || {};
 
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'No se recibieron destinatarios.' }, { status: 400 });
@@ -184,12 +184,25 @@ export async function POST(request) {
           : defaultMsg;
 
         const safeFileName = `Certificado_${finalName.replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_')}.pdf`;
+        const cleanSenderName = String(senderName || '').replace(/["<>]/g, '').trim() || 'ACS UNMSM Student Chapter';
+
+        let htmlBody;
+        if (signatureHtml && String(signatureHtml).trim()) {
+          const escapedText = textBody
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+            .replace(/\n/g, '<br>');
+          htmlBody = `<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1e293b; line-height: 1.5;">${escapedText}<br><br>${signatureHtml}</div>`;
+        }
 
         await transporter.sendMail({
-          from: `"ACS UNMSM Student Chapter" <${senderEmail}>`,
+          from: `"${cleanSenderName}" <${senderEmail}>`,
           to: email,
           subject,
           text: textBody,
+          ...(htmlBody ? { html: htmlBody } : {}),
           attachments: [
             {
               filename: safeFileName,
