@@ -14,6 +14,7 @@ import Navbar from '../../../components/Navbar'
 import UserRegistrationsModal from '../../../components/UserRegistrationsModal';
 import NewsModal from '../../../components/NewsModal';
 import NoticiaForm from '../../../components/NoticiaForm';
+import SendCertificatesModal from '../../../components/SendCertificatesModal';
 
 export default function DashboardPage() {
 
@@ -25,6 +26,7 @@ export default function DashboardPage() {
   const [showEventForm, setShowEventForm] = useState(false);
   const [showNewsForm, setShowNewsForm] = useState(false);
   const [showUserRegistrationsModal, setShowUserRegistrationsModal] = useState(false);
+  const [showSendCertsModal, setShowSendCertsModal] = useState(false);
 
   useEffect(() => {
     // Si todavía está cargando la sesión, no hace nada
@@ -108,10 +110,24 @@ export default function DashboardPage() {
                 Registrar Nuevo Usuario
               </a>
             </Link>
+
+            {/* Botón Enviar Certificados por Correo */}
+            <button
+              onClick={() => setShowSendCertsModal(true)}
+              className="dashboard-button btn-purple"
+            >
+              <i className="fas fa-envelope button-icon-fa"></i>
+              Enviar Certificados por Correo
+            </button>
           </div>
 
         </div>
       </main>
+
+      <SendCertificatesModal
+        show={showSendCertsModal}
+        onClose={() => setShowSendCertsModal(false)}
+      />
 
       <EventModal
         show={showEventForm}
