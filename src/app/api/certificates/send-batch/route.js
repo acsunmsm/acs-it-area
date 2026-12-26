@@ -88,7 +88,11 @@ function createTransporter(senderKey = 'events') {
       host,
       port,
       secure: port === 465,
+      requireTLS: port === 587,
       auth: { user, pass },
+      tls: {
+        rejectUnauthorized: false,
+      },
     }),
   };
 }
