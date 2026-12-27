@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
+import { certificateMailer, cleanSignature, validAddress, verifyStaffUser } from '@/src/lib/certificateMail';
+import { limitedBody } from '@/src/lib/requestLimits';
+
+export const runtime = 'nodejs';
+export const maxDuration = 120;
 import { supabaseServer } from '@/src/lib/supabase-server';
 import { generateCertificatePdf, findTemplateForEvent, isRecognitionCertificate } from '@/src/lib/certificateGenerator';
 
@@ -51,114 +55,62 @@ async function getTemplateBuffer(targetCert) {
   return null;
 }
 
-async function verifyStaffUser(request) {
-  const authHeader = request.headers.get('authorization') || '';
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (!token) return null;
-
-  const { data, error } = await supabaseServer.auth.getUser(token);
-  if (error || !data?.user) return null;
-
-  const role = data.user.app_metadata?.chapter_role;
-  if (!['admin', 'organizer'].includes(role)) return null;
-  return data.user;
-}
-
-function createTransporter(senderKey = 'events') {
-  const host = process.env.CERT_MAIL_HOST || process.env.MAIL_HOST;
-  const port = parseInt(process.env.CERT_MAIL_PORT || process.env.MAIL_PORT || '465', 10);
-
-  let user;
-  let pass;
-  if (senderKey === 'hr') {
-    user = process.env.HR_MAIL_USER || process.env.CERT_MAIL_USER || process.env.MAIL_USER;
-    pass = process.env.HR_MAIL_PASS || process.env.CERT_MAIL_PASS || process.env.MAIL_PASS;
-  } else {
-    user = process.env.EVENTS_MAIL_USER || process.env.CERT_MAIL_USER || process.env.MAIL_USER;
-    pass = process.env.EVENTS_MAIL_PASS || process.env.CERT_MAIL_PASS || process.env.MAIL_PASS;
-  }
-
-  if (!host || !user || !pass) {
-    throw new Error('Faltan variables SMTP (MAIL_HOST, MAIL_USER, MAIL_PASS o EVENTS_MAIL_*/HR_MAIL_*) en el servidor.');
-  }
-
-  return {
-    user,
-    transporter: nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      requireTLS: port === 587,
-      auth: { user, pass },
-      tls: {
-        rejectUnauthorized: false,
-      },
-    }),
-  };
-}
-
 export async function POST(request) {
   try {
-    const user = await verifyStaffUser(request);
+    const user = await verifyStaffUser(request, supabaseServer);
     if (!user) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await limitedBody(request, { scope: 'certificate-mail-' + user.id, bytes: 65536, perMinute: 12 });
+    if (body instanceof Response) return body;
     const { items = [], subjectTemplate, messageTemplate, senderKey = 'events', senderName = '', signatureHtml = '' } = body || {};
 
-    if (!Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: 'No se recibieron destinatarios.' }, { status: 400 });
+    if (!Array.isArray(items) || !items.length || items.length > 5 || !['events','hr'].includes(senderKey)
+      || [subjectTemplate, messageTemplate, senderName, signatureHtml].some(v => v != null && typeof v !== 'string')
+      || /[\r\n]/.test(subjectTemplate || '') || /[\r\n]/.test(senderName)
+      || items.some(row => !row || typeof row.nombre !== 'string' || !row.nombre.trim() ||
+        typeof row.evento !== 'string' || !row.evento.trim() || /[\r\n]/.test(row.nombre + row.evento))) {
+      return NextResponse.json({ error: 'Revisa el nombre completo, el evento y el remitente.' }, { status: 400 });
     }
 
-    const { user: senderEmail, transporter } = createTransporter(senderKey);
+    const transporter = certificateMailer(senderKey);
+    const senderEmail = transporter.user;
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://acs-unmsm.org/es/verificar';
     const results = [];
 
-    for (const item of items.slice(0, 10)) {
+    for (const item of items) {
       const email = String(item.email || '').trim();
       const nombre = String(item.nombre || '').trim();
       const evento = String(item.evento || '').trim();
 
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!validAddress(email)) {
         results.push({ email, nombre, ok: false, error: 'Correo inválido' });
         continue;
       }
 
       try {
         // Buscar certificado real en Supabase para obtener id_certificado y datos completos
-        let certRecord = null;
-        if (item.dni) {
-          const { data } = await supabaseServer
-            .from('certificados')
-            .select('*')
-            .eq('documento_identidad', String(item.dni).trim())
-            .ilike('evento', `%${evento}%`)
-            .limit(1);
-          if (data?.length) certRecord = data[0];
-        }
-
-        if (!certRecord && nombre) {
-          let query = supabaseServer
-            .from('certificados')
-            .select('*')
-            .ilike('nombre_persona', `%${nombre}%`);
-          if (evento) query = query.ilike('evento', `%${evento}%`);
-          const { data } = await query.limit(1);
-          if (data?.length) certRecord = data[0];
-        }
+        const literal = value => value.replace(/[\\%_]/g, char => '\\' + char);
+        let query = supabaseServer.from('certificados').select('*')
+          .ilike('nombre_persona', literal(nombre)).ilike('evento', literal(evento));
+        if (item.dni) query = query.eq('documento_identidad', String(item.dni).trim());
+        const {data, error} = await query.limit(2);
+        if (error) throw error;
+        const certRecord = data?.length === 1 ? data[0] : null;
 
         if (!certRecord) {
           results.push({
             email,
             nombre,
             ok: false,
-            error: 'No encontrado en la tabla certificados de Supabase',
+            error: 'No hay una coincidencia única. Revisa nombre, evento y DNI.',
           });
           continue;
         }
 
         const templateBuffer = await getTemplateBuffer(certRecord);
+        if (!templateBuffer) throw new Error('Missing template');
         const pdfBytes = await generateCertificatePdf({
           cert: certRecord,
           templateBuffer,
@@ -172,7 +124,7 @@ export async function POST(request) {
 
         const subject = (subjectTemplate || 'Tu certificado de {evento} — ACS UNMSM')
           .replace(/\{nombre\}/gi, finalName)
-          .replace(/\{evento\}/gi, finalEvent);
+          .replace(/\{evento\}/gi, finalEvent).replace(/[\r\n]/g, ' ');
 
         const defaultMsg =
           `¡Hola ${finalName}!\n\n` +
@@ -196,12 +148,12 @@ export async function POST(request) {
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
             .replace(/\n/g, '<br>');
-          htmlBody = `<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1e293b; line-height: 1.5;">${escapedText}<br><br>${signatureHtml}</div>`;
+          htmlBody = `<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1e293b; line-height: 1.5;">${escapedText}<br><br>${cleanSignature(signatureHtml)}</div>`;
         }
 
         await transporter.sendMail({
+          certId,
           from: `"${cleanSenderName}" <${senderEmail}>`,
           to: email,
           subject,
@@ -217,16 +169,26 @@ export async function POST(request) {
         });
 
         results.push({ email, nombre: finalName, ok: true, id_certificado: certId });
-      } catch (err) {
-        results.push({ email, nombre, ok: false, error: err.message || 'Error al enviar' });
+      } catch {
+        results.push({ email, nombre, ok: false, error: 'No se pudo confirmar el envío. Revisa el proveedor antes de reintentar.' });
       }
     }
 
-    return NextResponse.json({ senderEmail, results });
+    const sent = results.filter(row => row.ok).length;
+    let historySaved = false;
+    try {
+      const { error } = await supabaseServer.from('certificados_envios').insert({
+        evento: [...new Set(items.map(row => row.evento.trim()))].join(', '),
+        remitente: senderEmail, enviado_por: user.email,
+        total_enviados: sent, total_fallidos: results.length - sent,
+      });
+      historySaved = !error;
+    } catch { /* Un fallo del historial no debe provocar un reenvío. */ }
+    return NextResponse.json({ results, historySaved });
   } catch (error) {
-    console.error('Error en send-batch:', error);
+    console.error('Error en send-batch:', error.code || error.name);
     return NextResponse.json(
-      { error: error.message || 'Error interno al enviar certificados' },
+      { error: 'No se pudo iniciar el envío. Revisa la configuración del servidor.' },
       { status: 500 }
     );
   }
