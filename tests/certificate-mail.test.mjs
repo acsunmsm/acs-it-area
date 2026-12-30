@@ -1,7 +1,18 @@
 import nodemailer from 'nodemailer';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifyStaffUser, certificateMailer, cleanSignature, validAddress} from '../src/lib/certificateMail.js';
+import {verifyStaffUser, certificateMailer, cleanSignature, mailFailure, validAddress} from '../src/lib/certificateMail.js';
+
+test('Distingue errores previos, rechazo SMTP y entrega incierta sin filtrar datos', () => {
+  for (const stage of ['lookup','template','pdf','compose']) {
+    assert.match(mailFailure(stage, new Error('privado')), /No se inició/);
+  }
+  assert.match(mailFailure('smtp',{command:'RCPT TO', responseCode:550}), /destinatario.*550/);
+  assert.match(mailFailure('smtp',{code:'EAUTH'}), /autenticación/);
+  const timeout = mailFailure('smtp',{code:'ETIMEDOUT',command:'DATA',message:'privado'});
+  assert.match(timeout,/antes de reintentar/);
+  assert.doesNotMatch(timeout,/privado/);
+});
 
 test('Solo roles asignados por el servidor y sesiones válidas', async () => {
   const req = new Request('https://example.org', {headers:{authorization:'Bearer test'}});

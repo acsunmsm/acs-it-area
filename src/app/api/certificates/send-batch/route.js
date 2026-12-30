@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { certificateMailer, cleanSignature, validAddress, verifyStaffUser } from '@/src/lib/certificateMail';
+import { certificateMailer, cleanSignature, mailFailure, validAddress, verifyStaffUser } from '@/src/lib/certificateMail';
 import { limitedBody } from '@/src/lib/requestLimits';
 
 export const runtime = 'nodejs';
@@ -89,6 +89,7 @@ export async function POST(request) {
         continue;
       }
 
+      let stage = 'lookup';
       try {
         // Buscar certificado real en Supabase para obtener id_certificado y datos completos
         const literal = value => value.replace(/[\\%_]/g, char => '\\' + char);
@@ -109,14 +110,17 @@ export async function POST(request) {
           continue;
         }
 
+        stage = 'template';
         const templateBuffer = await getTemplateBuffer(certRecord);
         if (!templateBuffer) throw new Error('Missing template');
+        stage = 'pdf';
         const pdfBytes = await generateCertificatePdf({
           cert: certRecord,
           templateBuffer,
           projectRoot: process.cwd(),
         });
 
+        stage = 'compose';
         const certId = certRecord.id_certificado || certRecord.id || '';
         const verifyLink = `${siteUrl.replace(/\/$/, '')}/${encodeURIComponent(certId)}`;
         const finalName = certRecord.nombre_persona || nombre;
@@ -152,7 +156,7 @@ export async function POST(request) {
           htmlBody = `<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1e293b; line-height: 1.5;">${escapedText}<br><br>${cleanSignature(signatureHtml)}</div>`;
         }
 
-        await transporter.sendMail({
+        const message = {
           from: `"${cleanSenderName}" <${senderEmail}>`,
           to: email,
           subject,
@@ -165,11 +169,18 @@ export async function POST(request) {
               contentType: 'application/pdf',
             },
           ],
-        });
+        };
+        stage = 'smtp';
+        await transporter.sendMail(message);
 
         results.push({ email, nombre: finalName, ok: true, id_certificado: certId });
-      } catch {
-        results.push({ email, nombre, ok: false, error: 'No se pudo confirmar el envío. Revisa el proveedor antes de reintentar.' });
+      } catch (error) {
+        console.error('certificate-mail', {
+          stage, senderKey,
+          code: /^[A-Z0-9_]{2,32}$/.test(error?.code) ? error.code : 'UNKNOWN',
+          status: Number.isInteger(error?.responseCode) ? error.responseCode : undefined,
+        });
+        results.push({ email, nombre, ok: false, error: mailFailure(stage, error) });
       }
     }
 

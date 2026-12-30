@@ -23,6 +23,27 @@ export function cleanSignature(value) {
   });
 }
 
+export function mailFailure(stage, error) {
+  const messages = {
+    lookup: 'Falló la consulta del certificado en Supabase.',
+    template: 'No se pudo cargar la plantilla del certificado.',
+    pdf: 'No se pudo generar el PDF del certificado.',
+    compose: 'No se pudo preparar el mensaje o su adjunto.',
+  };
+  if (messages[stage]) return messages[stage] + ' No se inició el envío.';
+  const code = error?.code;
+  const status = Number(error?.responseCode);
+  const suffix = Number.isInteger(status) && status >= 400 && status < 600 ? ' (SMTP ' + status + ')' : '';
+  if (code === 'EAUTH') return 'El servidor rechazó la autenticación del remitente' + suffix + '.';
+  if (error?.command === 'RCPT TO') return 'El servidor rechazó el destinatario' + suffix + '. Revisa el correo.';
+  if (error?.command === 'MAIL FROM') return 'El servidor rechazó el remitente' + suffix + '.';
+  if (suffix) return 'El servidor rechazó el mensaje' + suffix + '.';
+  if (['EDNS','ETLS','ECONNECTION'].includes(code) || error?.command === 'CONN') {
+    return 'No se pudo establecer la conexión SMTP. Revisa el servidor de correo.';
+  }
+  return 'No se pudo confirmar el envío. Revisa el historial de entregas antes de reintentar.';
+}
+
 export function certificateMailer(senderKey, env = process.env) {
   if (!['hr', 'events'].includes(senderKey)) throw new Error('Invalid sender');
   const prefix = senderKey === 'hr' ? 'HR' : 'EVENTS';
