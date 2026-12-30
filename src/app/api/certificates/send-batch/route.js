@@ -153,7 +153,6 @@ export async function POST(request) {
         }
 
         await transporter.sendMail({
-          certId,
           from: `"${cleanSenderName}" <${senderEmail}>`,
           to: email,
           subject,

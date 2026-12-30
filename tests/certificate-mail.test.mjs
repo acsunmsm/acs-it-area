@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {verifyStaffUser, certificateMailer, cleanSignature, validAddress} from '../src/lib/certificateMail.js';
@@ -19,17 +20,20 @@ test('Destino único y firma sin scripts ni imágenes externas', () => {
   assert.equal(cleanSignature('<b>ACS</b><script>bad()</script><img src="https://example.org/x">'),'<b>ACS</b>');
 });
 
-test('El proveedor HTTPS recibe el PDF y una clave estable al reintentar', async t => {
-  const sender=certificateMailer('events',{CERT_MAIL_PROVIDER:'resend',EVENTS_MAIL_USER:'test@example.org',RESEND_API_KEY:'test'});
-  const calls=[];
-  t.mock.method(globalThis,'fetch',async (url,options)=>{
-    assert.equal(url,'https://api.resend.com/emails');
-    calls.push(options);
-    return Response.json({id:'accepted'});
-  });
-  const message={certId:'test',from:sender.user,to:'recipient@example.org',subject:'ACS',text:'Hola',attachments:[{filename:'test.pdf',content:Buffer.from('PDF')}]};
-  await sender.sendMail(message);
-  await sender.sendMail(message);
-  assert.equal(calls[0].headers['Idempotency-Key'],calls[1].headers['Idempotency-Key']);
-  assert.equal(JSON.parse(calls[0].body).attachments[0].content,'UERG');
+test('SMTP separa las credenciales y exige TLS para ambos remitentes', t => {
+  const env = {MAIL_HOST:'mail.example.org', EVENTS_MAIL_USER:'events@example.org',
+    EVENTS_MAIL_PASS:'events-test', HR_MAIL_USER:'hr@example.org', HR_MAIL_PASS:'hr-test'};
+  const mock = t.mock.method(nodemailer, 'createTransport', () => ({}));
+  for (const [key,port] of [['events',465],['hr',587]]) {
+    const sender = certificateMailer(key, {...env, MAIL_PORT:port});
+    const [options] = mock.mock.calls.at(-1).arguments;
+    assert.equal(sender.user, key + '@example.org');
+    assert.deepEqual(options.auth, {user:sender.user, pass:key + '-test'});
+    assert.equal(options.secure, port === 465);
+    assert.equal(options.requireTLS, true);
+    assert.equal(options.tls.rejectUnauthorized, true);
+  }
+  assert.throws(() => certificateMailer('other',env));
+  assert.throws(() => certificateMailer('hr',{...env,HR_MAIL_PASS:''}));
+  assert.throws(() => certificateMailer('events',{...env,MAIL_PORT:25}));
 });
