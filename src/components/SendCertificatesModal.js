@@ -45,7 +45,9 @@ export default function SendCertificatesModal({ show, onClose }) {
   };
 
   useEffect(() => {
-    if (show) loadHistory();
+    if (!show) return;
+    const timer = setTimeout(loadHistory, 0);
+    return () => clearTimeout(timer);
   }, [show]);
 
   if (!show) return null;
@@ -83,22 +85,20 @@ export default function SendCertificatesModal({ show, onClose }) {
     let done = 0;
     let ok = 0;
     let fail = 0;
-    let senderEmail = '';
+    let historySaved = true;
     const allResults = [];
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (!token) throw new Error('Sesión expirada. Vuelve a iniciar sesión.');
-
       const batchSize = 5;
       for (let i = 0; i < rows.length; i += batchSize) {
+        const { data: { session: current } } = await supabase.auth.getSession();
+        if (!current?.access_token) throw new Error('Sesión expirada. Vuelve a iniciar sesión.');
         const batch = rows.slice(i, i + batchSize);
         const res = await fetch('/api/certificates/send-batch', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${current.access_token}`,
           },
           body: JSON.stringify({
             items: batch,
@@ -115,7 +115,7 @@ export default function SendCertificatesModal({ show, onClose }) {
           throw new Error(data.error || 'Error enviando lote');
         }
 
-        if (data.senderEmail) senderEmail = data.senderEmail;
+        if (!data.historySaved) historySaved = false;
         const batchResults = data.results || [];
         batchResults.forEach((r) => {
           if (r.ok) ok++;
@@ -127,21 +127,7 @@ export default function SendCertificatesModal({ show, onClose }) {
         setResults([...allResults]);
       }
 
-      // Guardar historial en Supabase
-      const uniqueEvents = [...new Set(rows.map((r) => r.evento).filter(Boolean))];
-      await fetch('/api/certificates/send-history', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          evento: uniqueEvents.length === 1 ? uniqueEvents[0] : uniqueEvents.join(', ') || 'Varios eventos',
-          remitente: senderEmail,
-          total_enviados: ok,
-          total_fallidos: fail,
-        }),
-      });
+      if (!historySaved) alert('El historial quedó incompleto. Revisa los resultados antes de reenviar.');
       await loadHistory();
     } catch (err) {
       alert(err.message || 'Ocurrió un error al enviar.');
@@ -162,7 +148,7 @@ export default function SendCertificatesModal({ show, onClose }) {
 
         <div className="send-cert-body">
           <div className="send-cert-section">
-            <label className="send-cert-label">0. Correo emisor (cPanel)</label>
+            <label className="send-cert-label">0. Correo institucional</label>
             <select
               className="send-cert-input"
               value={senderKey}
