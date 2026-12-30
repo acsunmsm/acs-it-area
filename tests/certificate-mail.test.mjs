@@ -1,7 +1,34 @@
 import nodemailer from 'nodemailer';
+import {generateKeyPairSync,verify} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {verifyStaffUser, certificateMailer, cleanSignature, mailFailure, validAddress} from '../src/lib/certificateMail.js';
+
+test('El servicio firma el destinatario, modo y PDF, sin reintentar una entrega incierta', async t => {
+  const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  const env={VERCEL_ENV:'production', HR_MAIL_USER:'hr@example.org'};
+  assert.throws(()=>certificateMailer('hr',env));
+  env.CERT_RELAY_PRIVATE_KEY=privateKey.export({type:'pkcs8',format:'der'}).toString('base64');
+  const mailer=certificateMailer('hr',env);
+  const jobs=[];
+  t.mock.method(globalThis,'fetch',async (url,{headers,body,redirect})=>{
+    assert.equal(url,'https://mail.acs-unmsm.org/acs-certificates-v1.php');
+    assert.equal(redirect,'error');
+    const signature=Buffer.from(headers['X-ACS-Signature'],'base64');
+    assert.ok(verify('sha256',Buffer.from(body),publicKey,signature));
+    const job=JSON.parse(body);
+    assert.equal(job.from,mailer.user);
+    assert.equal(job.to,'test@example.org');
+    assert.match(Buffer.from(job.mime,'base64').toString(),/application\/pdf/);
+    jobs.push(job);
+    return Response.json({result:'checked'});
+  });
+  const message={from:mailer.user,to:'test@example.org',text:'Test',attachments:[{filename:'test.pdf',content:Buffer.from('test')}]};
+  await mailer.check(message);
+  await assert.rejects(mailer.sendMail(message),{code:'EUNKNOWN'});
+  assert.deepEqual(jobs.map(j=>j.mode),['check','send']);
+  assert.notEqual(jobs[0].id,jobs[1].id);
+});
 
 test('Distingue errores previos, rechazo SMTP y entrega incierta sin filtrar datos', () => {
   for (const stage of ['lookup','template','pdf','compose']) {
