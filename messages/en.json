@@ -435,7 +435,7 @@
     "metaTitle": "Certificate Query & Verification – ACS UNMSM",
     "metaDescription": "Look up your ACS UNMSM certificates using your Peruvian DNI.",
     "badge": "Certificate Verification",
-    "title": "Certificate Verification",
+    "title": "Verify your certificates",
     "subtitle": "Enter your DNI to look up your certificates.",
     "successTitle": "Valid Certificate",
     "successTitleMultiple": "Official Certificates Found",
@@ -456,13 +456,13 @@
     "searchSubtitle": "Enter the eight digits of your Peruvian DNI to see your certificates.",
     "inputLabel": "Peruvian DNI",
     "inputPlaceholder": "8 digits",
-    "submitButton": "Query Certificates",
+    "submitButton": "Search",
     "inputHelp": "Enter your eight-digit DNI.",
     "emptyCodeError": "Enter an eight-digit DNI.",
     "backToResources": "Back to Resources",
     "verifyAnother": "Look up another DNI",
     "officialIssuer": "ACS Student Chapter UNMSM • Official Registry",
     "statusVerified": "Authentic Official Credential",
-    "downloadCertificate": "Download Certificate (PDF)"
+    "downloadCertificate": "Download PDF"
   }
 }

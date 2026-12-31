@@ -2,7 +2,10 @@ import Navbar from '@/src/components/Navbar';
 import Footer from '@/src/components/Footer';
 import { getTranslations } from 'next-intl/server';
 import VerificarSearchForm from './VerificarSearchForm';
-import styles from './verificar-search.module.css';
+import { Link } from '@/src/i18n/navigation';
+import { FiArrowLeft } from 'react-icons/fi';
+import PortalArt from '../PortalArt';
+import ui from '../portal.module.css';
 
 // ---------- Metadata dinámica ----------
 export async function generateMetadata({ params }) {
@@ -22,38 +25,20 @@ export default async function VerificarPage({ params }) {
   return (
     <>
       <Navbar />
-
-      <main className="tema-biblioteca">
-        {/* ---------- Hero Section con temática espacial y científica ---------- */}
-        <section className={styles.heroSection}>
-          <div className={styles.heroOverlay} />
-
-          <div className={`container position-relative ${styles.heroContent}`}>
-            <div className="row justify-content-center">
-              <div className="col-lg-8 col-xl-7 text-center">
-                <h1 className={styles.heroTitle}>
-                  {t('title')}
-                </h1>
-                <p className={styles.heroSubtitle}>
-                  {t('subtitle')}
-                </p>
-              </div>
-            </div>
+      <main className={ui.surface}>
+        <div className={ui.split}>
+          <div>
+            <Link className={ui.back} href="/resources">
+              <FiArrowLeft />
+              {t('backToResources')}
+            </Link>
+            <h1>{t('title')}</h1>
+            <p id="doc-help">{t('searchSubtitle')}</p>
+            <VerificarSearchForm />
           </div>
-        </section>
-
-        {/* ---------- Form Section ---------- */}
-        <section className={styles.searchSection}>
-          <div className="container">
-            <div className="row justify-content-center">
-              <div className="col-lg-8 col-xl-7">
-                <VerificarSearchForm />
-              </div>
-            </div>
-          </div>
-        </section>
+          <PortalArt />
+        </div>
       </main>
-
       <Footer />
     </>
   );

@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { FaCopy, FaCheck } from 'react-icons/fa';
-import styles from './verificar.module.css';
+import styles from '../../portal.module.css';
+import { useLocale } from 'next-intl';
 
 export default function CopyIdButton({ idText }) {
+  const es = useLocale() === 'es';
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -13,20 +15,14 @@ export default function CopyIdButton({ idText }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      window.prompt(es ? 'Copia el código' : 'Copy the code', idText);
     }
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className={`${styles.copyIdBtn} ${copied ? styles.copyIdBtnSuccess : ''}`}
-      title={copied ? '¡Copiado!' : 'Copiar código'}
-      aria-label="Copiar código de certificado"
-    >
+    <button type="button" onClick={handleCopy} className={styles.copy} aria-live="polite">
       {copied ? <FaCheck size={11} /> : <FaCopy size={11} />}
-      <span>{copied ? 'Copiado' : 'Copiar'}</span>
+      <span>{copied ? (es ? 'Copiado' : 'Copied') : es ? 'Copiar' : 'Copy'}</span>
     </button>
   );
 }

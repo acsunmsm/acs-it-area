@@ -27,7 +27,9 @@ export default function SendCertificatesModal({ show, onClose }) {
 
   const loadHistory = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.access_token) return;
       const res = await fetch('/api/certificates/send-history', {
         headers: { Authorization: `Bearer ${session.access_token}` },
@@ -91,7 +93,9 @@ export default function SendCertificatesModal({ show, onClose }) {
     try {
       const batchSize = 5;
       for (let i = 0; i < rows.length; i += batchSize) {
-        const { data: { session: current } } = await supabase.auth.getSession();
+        const {
+          data: { session: current },
+        } = await supabase.auth.getSession();
         if (!current?.access_token) throw new Error('Sesión expirada. Vuelve a iniciar sesión.');
         const batch = rows.slice(i, i + batchSize);
         const res = await fetch('/api/certificates/send-batch', {
@@ -127,7 +131,8 @@ export default function SendCertificatesModal({ show, onClose }) {
         setResults([...allResults]);
       }
 
-      if (!historySaved) alert('El historial quedó incompleto. Revisa los resultados antes de reenviar.');
+      if (!historySaved)
+        alert('El historial quedó incompleto. Revisa los resultados antes de reenviar.');
       await loadHistory();
     } catch (err) {
       alert(err.message || 'Ocurrió un error al enviar.');
@@ -137,35 +142,52 @@ export default function SendCertificatesModal({ show, onClose }) {
   };
 
   return (
-    <div className="send-cert-backdrop" role="dialog" aria-modal="true" aria-label="Enviar Certificados por Correo">
+    <div
+      className="send-cert-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Enviar Certificados por Correo"
+    >
       <div className="send-cert-modal">
         <div className="send-cert-header">
-          <h2>Enviar Certificados por Correo</h2>
-          <button type="button" onClick={onClose} disabled={sending} className="send-cert-close" aria-label="Cerrar">
+          <h2>Enviar certificados</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={sending}
+            className="send-cert-close"
+            aria-label="Cerrar"
+          >
             ×
           </button>
         </div>
 
         <div className="send-cert-body">
           <div className="send-cert-section">
-            <label className="send-cert-label">0. Correo institucional</label>
+            <label className="send-cert-label" htmlFor="cert-sender">
+              Remitente
+            </label>
             <select
+              id="cert-sender"
               className="send-cert-input"
               value={senderKey}
               onChange={(e) => setSenderKey(e.target.value)}
               disabled={sending}
             >
-              <option value="events">Coordinación de Eventos (Webinars / Talleres)</option>
-              <option value="hr">Talento Humano (Reconocimientos / Voluntarios)</option>
+              <option value="events">Coordinación de Eventos</option>
+              <option value="hr">Talento Humano</option>
             </select>
           </div>
 
           <div className="send-cert-section">
-            <label className="send-cert-label">Nombre del firmante (opcional)</label>
+            <label className="send-cert-label" htmlFor="cert-signer">
+              Nombre del firmante (opcional)
+            </label>
             <input
+              id="cert-signer"
               type="text"
               className="send-cert-input"
-              placeholder="Ej. Andres Sebastian Bailon Vento - ACS UNMSM"
+              placeholder="Nombre y área"
               value={senderName}
               onChange={(e) => setSenderName(e.target.value)}
               disabled={sending}
@@ -173,10 +195,18 @@ export default function SendCertificatesModal({ show, onClose }) {
           </div>
 
           <div className="send-cert-section">
-            <label className="send-cert-label">
-              1. Sube tu Excel (<code>.xlsx</code> o <code>.csv</code>) con columnas: <strong>correo</strong>, <strong>nombre</strong>, <strong>evento</strong> (opcional: <code>dni</code>)
+            <label className="send-cert-label" htmlFor="cert-file">
+              Lista de destinatarios (<code>.xlsx</code> o <code>.csv</code>) con columnas:{' '}
+              <strong>correo</strong>, <strong>nombre</strong>, <strong>evento</strong> (opcional:{' '}
+              <code>dni</code>)
             </label>
-            <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileChange} disabled={sending} />
+            <input
+              id="cert-file"
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleFileChange}
+              disabled={sending}
+            />
             {fileName && (
               <p className="send-cert-meta">
                 Archivo: <strong>{fileName}</strong> — {rows.length} destinatarios detectados
@@ -185,8 +215,11 @@ export default function SendCertificatesModal({ show, onClose }) {
           </div>
 
           <div className="send-cert-section">
-            <label className="send-cert-label">2. Asunto del correo</label>
+            <label className="send-cert-label" htmlFor="cert-subject">
+              Asunto del correo
+            </label>
             <input
+              id="cert-subject"
               type="text"
               className="send-cert-input"
               value={subject}
@@ -196,10 +229,12 @@ export default function SendCertificatesModal({ show, onClose }) {
           </div>
 
           <div className="send-cert-section">
-            <label className="send-cert-label">
-              3. Mensaje (variables: <code>{'{nombre}'}</code>, <code>{'{evento}'}</code>, <code>{'{link}'}</code>)
+            <label className="send-cert-label" htmlFor="cert-message">
+              Mensaje (variables: <code>{'{nombre}'}</code>, <code>{'{evento}'}</code>,{' '}
+              <code>{'{link}'}</code>)
             </label>
             <textarea
+              id="cert-message"
               rows={5}
               className="send-cert-textarea"
               value={message}
@@ -209,8 +244,11 @@ export default function SendCertificatesModal({ show, onClose }) {
           </div>
 
           <div className="send-cert-section">
-            <label className="send-cert-label">4. Firma en HTML (opcional — pega el código HTML de tu firma)</label>
+            <label className="send-cert-label" htmlFor="cert-signature">
+              Firma en HTML (opcional)
+            </label>
             <textarea
+              id="cert-signature"
               rows={3}
               className="send-cert-textarea"
               placeholder="<table>...</table> o <div>...</div>"
@@ -221,9 +259,10 @@ export default function SendCertificatesModal({ show, onClose }) {
           </div>
 
           {progress.total > 0 && (
-            <div className="send-cert-progress">
+            <div className="send-cert-progress" role="status">
               <p>
-                Progreso: <strong>{progress.done}/{progress.total}</strong> — ✅ Enviados: <strong>{progress.ok}</strong> | ❌ Fallidos: <strong>{progress.fail}</strong>
+                <progress value={progress.done} max={progress.total} aria-label="Progreso del envío" />
+                {progress.done} de {progress.total} · Enviados {progress.ok} · Fallidos {progress.fail}
               </p>
             </div>
           )}
@@ -232,11 +271,13 @@ export default function SendCertificatesModal({ show, onClose }) {
             <div className="send-cert-errors">
               <strong>Errores detectados:</strong>
               <ul>
-                {results.filter((r) => !r.ok).map((r, idx) => (
-                  <li key={idx}>
-                    {r.nombre || r.email} ({r.email}): {r.error}
-                  </li>
-                ))}
+                {results
+                  .filter((r) => !r.ok)
+                  .map((r, idx) => (
+                    <li key={idx}>
+                      {r.nombre || r.email} ({r.email}): {r.error}
+                    </li>
+                  ))}
               </ul>
             </div>
           )}
@@ -248,7 +289,11 @@ export default function SendCertificatesModal({ show, onClose }) {
               disabled={sending || rows.length === 0}
               className="send-cert-btn-primary"
             >
-              {sending ? `Enviando (${progress.done}/${progress.total})...` : `Enviar ${rows.length} Certificados`}
+              {sending
+                ? `Enviando (${progress.done}/${progress.total})...`
+                : rows.length === 1
+                  ? 'Enviar 1 certificado'
+                  : `Enviar ${rows.length} certificados`}
             </button>
           </div>
 
@@ -333,7 +378,7 @@ export default function SendCertificatesModal({ show, onClose }) {
           overflow-y: auto;
           display: flex;
           flex-direction: column;
-          gap: 1rem;
+          gap: 1.3rem;
         }
         .send-cert-label {
           display: block;
@@ -355,6 +400,12 @@ export default function SendCertificatesModal({ show, onClose }) {
           margin: 0.4rem 0 0;
           font-size: 0.85rem;
           color: #475569;
+        }
+        .send-cert-progress progress {
+          width: 100%;
+          accent-color: #412bfd;
+          display: block;
+          margin-bottom: 0.6rem;
         }
         .send-cert-progress {
           background: #f1f5f9;
@@ -403,6 +454,7 @@ export default function SendCertificatesModal({ show, onClose }) {
         }
         .send-cert-table-wrap {
           overflow-x: auto;
+          overscroll-behavior: contain;
         }
         .send-cert-table {
           width: 100%;
