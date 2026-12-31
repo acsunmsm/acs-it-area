@@ -2,7 +2,13 @@
 import React from 'react';
 import { downloadRegistrations } from '@/src/lib/downloadRegistrations';
 
-export default function RegistrationsModal({ selectedEvent, registrations, onClose, loadingRegistrations, error }) {
+export default function RegistrationsModal({
+  selectedEvent,
+  registrations,
+  onClose,
+  loadingRegistrations,
+  error,
+}) {
   if (!selectedEvent) {
     return null; // No renderizar si no hay evento seleccionado
   }
@@ -17,14 +23,14 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
 
     // Mapea los datos de los registros a un formato más amigable para el Excel.
     // Se definen las cabeceras de las columnas y se formatean los valores.
-    const dataToExport = registrations.map(reg => ({
+    const dataToExport = registrations.map((reg) => ({
       'ID Registro': reg.id,
       'ID Evento': reg.event_id,
       'Nombre Completo': reg.full_name,
-      'Email': reg.email,
+      Email: reg.email,
       'Documento de Identidad': reg.id_document,
-      'Organización': reg.organization,
-      'Cargo': reg.position,
+      Organización: reg.organization,
+      Cargo: reg.position,
       'Carrera/Especialidad': reg.major,
       'Número de Teléfono': reg.phone_number,
       'Es Miembro': reg.is_member ? 'Sí' : 'No',
@@ -39,12 +45,20 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
   };
 
   return (
-    <div className="modal-overlay">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Inscritos por evento">
       <div className="modal-content">
-        <button className="modal-close-button" onClick={onClose}>&times;</button>
-        <h2>Registros para: <span className="selected-event-title">{selectedEvent.titulo || '[Sin Título]'}</span></h2>
+        <button className="modal-close-button" aria-label="Cerrar" onClick={onClose}>
+          &times;
+        </button>
+        <h2>
+          Inscritos en{' '}
+          <span className="selected-event-title">{selectedEvent.titulo || '[Sin Título]'}</span>
+        </h2>
         <p className="modal-event-details">
-          Fecha: {new Date(selectedEvent.fecha).toLocaleDateString()} | Modalidad: {selectedEvent.modalidad?.toLowerCase() === 'en persona' ? 'presencial' : selectedEvent.modalidad?.toLowerCase()}
+          Fecha: {new Date(selectedEvent.fecha).toLocaleDateString()} | Modalidad:{' '}
+          {selectedEvent.modalidad?.toLowerCase() === 'en persona'
+            ? 'presencial'
+            : selectedEvent.modalidad?.toLowerCase()}
         </p>
 
         {error && <p className="error-message">{error}</p>}
@@ -76,7 +90,7 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
                   </tr>
                 </thead>
                 <tbody>
-                  {registrations.map(reg => (
+                  {registrations.map((reg) => (
                     <tr key={reg.id}>
                       <td>{reg.id}</td>
                       <td>{reg.full_name}</td>
@@ -104,12 +118,14 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
 
       <style jsx>{`
         .modal-overlay {
+          font-family: Stolzl, sans-serif;
+          backdrop-filter: blur(5px);
           position: fixed;
           top: 0;
           left: 0;
           right: 0;
           bottom: 0;
-          background: rgba(0, 0, 0, 0.7);
+          background: rgba(21, 12, 72, 0.56);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -119,7 +135,7 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
         .modal-content {
           background: #ffffff;
           padding: 40px;
-          border-radius: 12px;
+          border-radius: 1.4rem;
           box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
           max-width: 95%; /* Ajusta el ancho máximo */
           max-height: 90vh; /* Ajusta la altura máxima */
@@ -146,11 +162,11 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
 
         .modal-content h2 {
           font-size: 2.2em;
-          color: #2c3e50;
+          color: #251f20;
           margin-bottom: 10px;
         }
         .selected-event-title {
-          color: #007bff;
+          color: #412bfd;
         }
         .modal-event-details {
           font-size: 1em;
@@ -160,19 +176,22 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
 
         /* Reutilizamos estilos de la tabla y botones */
         .download-button-excel {
-          background-color: #28a745;
+          background-color: #412bfd;
           color: white;
           padding: 12px 25px;
           border: none;
-          border-radius: 8px;
+          border-radius: 3rem;
           cursor: pointer;
           font-size: 1em;
           margin-bottom: 20px;
-          transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+          transition:
+            background-color 0.3s ease,
+            transform 0.2s ease,
+            box-shadow 0.3s ease;
           box-shadow: 0 4px 10px rgba(40, 167, 69, 0.2);
         }
         .download-button-excel:hover {
-          background-color: #218838;
+          background-color: #2c1cc1;
           transform: translateY(-2px);
           box-shadow: 0 6px 15px rgba(40, 167, 69, 0.3);
         }
@@ -184,20 +203,21 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
           width: 100%;
           border-collapse: collapse;
           margin-top: 15px;
-          box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
           border-radius: 8px;
           overflow: hidden; /* Asegura que el border-radius se aplique */
         }
-        .registrations-table-full th, .registrations-table-full td {
+        .registrations-table-full th,
+        .registrations-table-full td {
           border: 1px solid #e9ecef;
           padding: 12px 15px;
           text-align: left;
           font-size: 0.9em; /* Ligeramente más pequeño para el modal */
         }
         .registrations-table-full th {
-          background-color: #f8f9fa;
+          background-color: #f1efff;
           font-weight: 600;
-          color: #495057;
+          color: #251f20;
           position: sticky; /* Fija los encabezados al hacer scroll dentro del modal */
           top: 0;
           z-index: 10;
@@ -208,46 +228,49 @@ export default function RegistrationsModal({ selectedEvent, registrations, onClo
         .registrations-table-full tbody tr:hover {
           background-color: #f5f5f5;
         }
-        .loading-text, .no-data-message, .error-message {
-            font-style: italic;
-            color: #777;
-            margin: 20px 0;
-            text-align: center;
+        .loading-text,
+        .no-data-message,
+        .error-message {
+          font-style: italic;
+          color: #777;
+          margin: 20px 0;
+          text-align: center;
         }
         .error-message {
-            color: #e74c3c;
-            background-color: #fdeded;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #e74c3c;
+          color: #e74c3c;
+          background-color: #fdeded;
+          padding: 10px;
+          border-radius: 6px;
+          border: 1px solid #e74c3c;
         }
 
         @keyframes fadeInScale {
-            from {
-                opacity: 0;
-                transform: scale(0.95);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
+          from {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
         }
 
         @media (max-width: 768px) {
-            .modal-content {
-                padding: 20px;
-            }
-            .modal-content h2 {
-                font-size: 1.8em;
-            }
-            .registrations-table-full th, .registrations-table-full td {
-                padding: 8px 10px;
-                font-size: 0.8em;
-            }
-            .download-button-excel {
-                padding: 10px 20px;
-                font-size: 0.9em;
-            }
+          .modal-content {
+            padding: 20px;
+          }
+          .modal-content h2 {
+            font-size: 1.8em;
+          }
+          .registrations-table-full th,
+          .registrations-table-full td {
+            padding: 8px 10px;
+            font-size: 0.8em;
+          }
+          .download-button-excel {
+            padding: 10px 20px;
+            font-size: 0.9em;
+          }
         }
       `}</style>
     </div>

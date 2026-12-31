@@ -1,131 +1,75 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { useTranslations } from 'next-intl';
-import { useRouter, Link } from '@/src/i18n/navigation';
-import {
-  FaIdCard,
-  FaArrowLeft,
-  FaExclamationCircle,
-  FaTimes
-} from 'react-icons/fa';
-import styles from './verificar-search.module.css';
+import { useState, useRef, useTransition } from 'react';
+import { useTranslations, useLocale } from 'next-intl';
+import { useRouter } from '@/src/i18n/navigation';
+import { FiSearch, FiX, FiAlertCircle, FiCreditCard } from 'react-icons/fi';
+import ui from '../portal.module.css';
 
 export default function VerificarSearchForm() {
   const t = useTranslations('verificar');
+  const locale = useLocale();
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const field = useRef(null);
+  const [dni, setDni] = useState('');
+  const [error, setError] = useState(false);
 
-  const [documentNumber, setDocumentNumber] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-
-  const handleSubmit = (e) => {
+  function submit(e) {
     e.preventDefault();
-    const cleanDoc = documentNumber.trim().replace(/\s+/g, '');
-
-    if (!/^[0-9]{8}$/.test(cleanDoc)) {
-      setErrorMsg(t('emptyCodeError'));
+    if (!/^\d{8}$/.test(dni)) {
+      setError(true);
+      field.current.focus();
       return;
     }
-
-    setErrorMsg('');
-    router.push(`/verificar/${encodeURIComponent(cleanDoc)}`);
-  };
-
-  const handleClear = () => {
-    setDocumentNumber('');
-    setErrorMsg('');
-  };
-
+    if (!pending) startTransition(() => router.push('/verificar/' + dni));
+  }
   return (
-    <div className={styles.containerRoot}>
-      {/* ---------- Search Card ---------- */}
-      <div className={styles.searchCard}>
-        <div className={styles.cardTopAccent} />
-
-        <div className={styles.cardBody}>
-          {/* Mascota Otto centrada */}
-          <div className={styles.iconWrapper}>
-            <Image
-              src="/assets/img/otto-explica.png"
-              alt="Otto Asistente ACS"
-              width={140}
-              height={140}
-              className={styles.mascotImage}
-              priority
-            />
-          </div>
-
-          <h2 className={styles.cardTitle}>{t('searchTitle')}</h2>
-          <p className={styles.cardSubtitle}>{t('searchSubtitle')}</p>
-
-          {/* Formulario de búsqueda interactivo por Documento de Identidad */}
-          <form onSubmit={handleSubmit} noValidate>
-            <div className={styles.formGroup}>
-              <label htmlFor="documentNumber" className={styles.inputLabel}>
-                {t('inputLabel')}
-              </label>
-
-              <div className={`${styles.inputWrapper} ${isFocused ? styles.inputWrapperFocused : ''} ${errorMsg ? styles.inputWrapperError : ''}`}>
-                <FaIdCard className={styles.inputIcon} />
-                <input
-                  id="documentNumber"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={8}
-                  className={styles.inputField}
-                  placeholder={t('inputPlaceholder')}
-                  value={documentNumber}
-                  onChange={(e) => {
-                    setDocumentNumber(e.target.value.trim());
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  autoFocus
-                  autoComplete="off"
-                  spellCheck="false"
-                  aria-invalid={!!errorMsg}
-                  aria-describedby={errorMsg ? 'doc-error' : 'doc-help'}
-                />
-
-                {documentNumber.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClear}
-                    className={styles.clearBtn}
-                    aria-label="Borrar texto"
-                    title="Borrar texto"
-                  >
-                    <FaTimes size={13} />
-                  </button>
-                )}
-              </div>
-
-              {errorMsg && (
-                <div id="doc-error" className={styles.errorMessage} role="alert">
-                  <FaExclamationCircle size={14} />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-            </div>
-
-            <button type="submit" className={styles.submitBtn}>
-              <span>{t('submitButton')}</span>
+    <form onSubmit={submit} aria-busy={pending}>
+      <label htmlFor="documentNumber">{t('inputLabel')}</label>
+      <div className={ui.search}>
+        <div className={ui.field}>
+          <FiCreditCard aria-hidden />
+          <input
+            ref={field}
+            id="documentNumber"
+            inputMode="numeric"
+            readOnly={pending}
+            autoComplete="off"
+            placeholder={t('inputPlaceholder')}
+            value={dni}
+            aria-invalid={error}
+            aria-describedby={error ? 'doc-error' : 'doc-help'}
+            onChange={(e) => {
+              setDni(e.target.value.replace(/\s/g, ''));
+              setError(false);
+            }}
+          />
+          {dni && !pending && (
+            <button
+              type="button"
+              aria-label={locale === 'es' ? 'Borrar DNI' : 'Clear DNI'}
+              onClick={() => {
+                setDni('');
+                setError(false);
+                field.current.focus();
+              }}
+            >
+              <FiX />
             </button>
-          </form>
-
-          {/* Enlace de regreso a Recursos */}
-          <div className={styles.backLinkWrapper}>
-            <Link href="/resources" className={styles.backLink}>
-              <FaArrowLeft size={12} />
-              <span>{t('backToResources')}</span>
-            </Link>
-          </div>
-
+          )}
         </div>
+        <button type="submit" disabled={pending} className={ui.primary}>
+          <FiSearch size={19} />
+          {pending ? (locale === 'es' ? 'Consultando…' : 'Searching…') : t('submitButton')}
+        </button>
       </div>
-    </div>
+      {error && (
+        <p id="doc-error" className={ui.error} role="alert">
+          <FiAlertCircle />
+          {t('emptyCodeError')}
+        </p>
+      )}
+    </form>
   );
 }
