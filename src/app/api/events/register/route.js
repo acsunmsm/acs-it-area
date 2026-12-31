@@ -1,4 +1,5 @@
 import { limitedBody } from '@/src/lib/requestLimits';
+import { isSoldOut } from '@/src/lib/eventRegistration';
 import { NextResponse } from 'next/server';
 import { supabaseServer } from '../../../../lib/supabase-server';
 
@@ -31,7 +32,7 @@ export async function POST(request) {
     const { data: event, error } = await supabaseServer.from('eventos')
       .select('inscription,fecha_programada').eq('id', data.event_id).maybeSingle();
     if (error) throw error;
-    if (!event?.inscription || !(Date.parse(event.fecha_programada) >= Date.now())) {
+    if (isSoldOut(data.event_id) || !event?.inscription || !(Date.parse(event.fecha_programada) >= Date.now())) {
       return NextResponse.json({ error: 'Las inscripciones para este evento están cerradas.' }, { status: 409 });
     }
     data.registered_at = new Date().toISOString();

@@ -1,0 +1,124 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: calc(100vh - var(--chapter-main-height));
+  min-height: calc(100dvh - var(--chapter-main-height));
+  background: #121149;
+  color: white;
+  text-align: center;
+  font: 300 clamp(1rem, 1.55vw, 1.45rem)/1.45 Stolzl, sans-serif;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.backdrop img {
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #100f4255, #100f4214 33%, #12114940 44%, #121149e6 72%, #121149);
+}
+.content {
+  padding: 0 5% clamp(2.5rem, 6vh, 6rem);
+  margin-top: 46vh;
+  margin-top: 46svh;
+}
+.content p {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-wrap: balance;
+}
+.content .date {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  font-size: clamp(.85rem, 1.25vw, 1.2rem);
+  font-weight: 400;
+  color: #ffe59c;
+  text-shadow: 0 1px 5px #121149;
+}
+.date::before, .date::after {
+  content: '';
+  width: clamp(2rem, 6vw, 7rem);
+  height: 1px;
+  background: currentColor;
+}
+.content h1 {
+  font: 500 clamp(2.15rem, min(8vw, 12vh), 9rem)/1.1 Stolzl, sans-serif;
+  letter-spacing: -.055em;
+  color: #ffe395;
+  background: linear-gradient(110deg, #e8ae48 10%, #fff4b8 45%, #ffda77 78%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: .08em 0 .14em;
+  padding: 0 0 .06em;
+}
+.content a {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: clamp(1.2rem, 3.6vh, 2.5rem);
+  background: #ffe395;
+  color: #18174c;
+  padding: .95rem 1.65rem;
+  font-size: 1rem;
+  font-weight: 500;
+  border-radius: 3rem;
+  text-decoration: none;
+}
+.content a:is(:hover, :focus-visible) { background: #fff4cb; }
+.content a:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop { overflow: hidden; }
+  .backdrop::after {
+    background:
+      radial-gradient(ellipse 48% 40% at 38% 68%, #5638ff48, transparent),
+      linear-gradient(180deg, #100f4255, #100f4214 33%, #12114940 44%, #121149e6 72%, #121149 98%);
+    inset-inline: -35%;
+    transform-origin: bottom;
+    animation: violetDrift 10s ease-in-out infinite alternate;
+  }
+  .content h1 {
+    background-size: 160% 100%;
+    animation: arrive .85s ease-out both, goldLight 7s ease-in-out infinite alternate;
+  }
+  .content p { animation: arrive .65s .35s ease-out both; }
+  .content a { animation: arrive .55s .55s ease-out backwards; }
+  .content a svg { transition: transform .2s; }
+  .content a:hover svg { transform: translateY(3px); }
+}
+@keyframes violetDrift {
+  from { transform: translateX(-5%) scaleY(1); }
+  to { transform: translateX(19%) scaleY(1.08); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(.8rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes goldLight {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .backdrop { bottom: 22%; }
+  .content { margin-top: 38svh; padding-bottom: max(7.5rem, 11svh); }
+  .content h1 { font-size: 10vw; margin-block: .25em; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) {
+  .backdrop { bottom: 32%; }
+  .content { padding-inline: 3%; }
+  .content a { padding: .7rem 1.2rem; margin-top: 1rem; font-size: .9rem; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .content { margin-top: 32vh; padding-bottom: 1.5rem; }
+  .backdrop img { object-position: 50% 75%; }
+}

@@ -20,14 +20,6 @@
     "visionTitle": "Visión",
     "visionText": "Convertirnos en el principal referente estudiantil de divulgación científica y desarrollo profesional en el ámbito de la química en el Perú."
   },
-  "featuredEvent": {
-    "title": "¡No te pierdas nuestro próximo evento!",
-    "noImage": "No hay imagen disponible",
-    "date": "Fecha: ",
-    "time": "Hora: ",
-    "register": "¡Inscríbete Ahora!",
-    "details": "Saber más"
-  },
   "navbar": {
     "institutionalNav": "Información del capítulo",
     "primaryNav": "Menú principal",
@@ -72,6 +64,9 @@
     "accreditationAlt": "Acreditación del ACS UNMSM ante la SENAJU — ver documento completo",
     "accreditationText": "El ACS UNMSM Student Chapter está oficialmente acreditado e inscrito en el Registro Nacional de Organizaciones Juveniles (RENOJ) de la SENAJU, parte del Ministerio de Educación del Perú. Este reconocimiento fortalece nuestra presencia nacional y abre nuevas oportunidades y alianzas para impulsar proyectos científicos. Un logro compartido con nuestros miembros, equipo directivo, mentores y toda la comunidad que hace posible nuestra misión.",
     "accreditationTitle": "Acreditados por la SENAJU",
+    "openEvents": "Eventos con inscripción abierta",
+    "showDescription": "Ver descripción",
+    "hideDescription": "Ocultar descripción",
     "updates": "Novedades",
     "canvasDescription": "Construye moléculas con tus manos. Atomic Canvas usa MediaPipe para seguir tus gestos con la cámara, seleccionar átomos y combinarlos en pantalla.",
     "canvasAction": "Probar Atomic Canvas",
@@ -229,6 +224,7 @@
     "noImage": "Sin imagen",
     "detailsButton": "Saber más",
     "registerButton": "Inscríbete",
+    "soldOut": "Vacantes agotadas",
     "expiredButton": "Vencido",
     "editButton": "Editar",
     "deleteButton": "Eliminar",

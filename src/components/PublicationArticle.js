@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { FiArrowLeft, FiArrowRight, FiArrowUpRight } from 'react-icons/fi';
 import { publicDatabase } from '@/src/lib/publicDatabase';
+import { isSoldOut, registrationHref } from '@/src/lib/eventRegistration';
+import SoldOut from './SoldOut';
 import { sanitizePublication } from '@/src/lib/sanitizePublication';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -89,7 +91,8 @@ export default async function PublicationArticle({ kind, params }) {
                 <h1>{record.titulo}</h1>
                 {lead && <p className={styles.lead}>{lead}</p>}
                 {event && <EventFacts record={record} date={date} t={t} />}
-                {registrationOpen && <Link className={styles.register} href={list + '/' + id + '/register'}>
+                {registrationOpen && isSoldOut(record.id) && <SoldOut />}
+                {registrationOpen && !isSoldOut(record.id) && <Link className={styles.register} href={registrationHref(record.id, lang)}>
                   {t('events.registerButton')} <FiArrowRight aria-hidden="true" />
                 </Link>}
               </div>

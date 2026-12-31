@@ -3,6 +3,8 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Swal from 'sweetalert2';
+import { isSoldOut } from '@/src/lib/eventRegistration';
+import SoldOut from '@/src/components/SoldOut';
 
 // Si vas a usar estilos en línea o importar formStyles, define o importa aquí:
 // import formStyles from './formStyles'; // si lo tienes
@@ -56,7 +58,7 @@ export default function EventRegistrationPage() {
 
   useEffect(() => {
     async function fetchEventDetails() {
-      if (!id) return;
+      if (!id || isSoldOut(id)) return;
 
       setLoadingEvent(true);
       setErrorEvent(null);
@@ -150,6 +152,7 @@ export default function EventRegistrationPage() {
     }
   };
 
+  if (isSoldOut(id)) return <div className="container mt-5 text-center"><SoldOut /></div>;
   if (loadingEvent) return <div className="container mt-5 text-center">Cargando detalles del evento...</div>;
   if (errorEvent) return <div className="container mt-5 text-center text-danger">{errorEvent}</div>;
   if (!event) return <div className="container mt-5 text-center">No se encontró el evento.</div>;
