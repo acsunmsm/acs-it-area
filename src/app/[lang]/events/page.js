@@ -1,6 +1,8 @@
 'use client';
 
 import PublicationImage from '@/src/components/PublicationImage';
+import { isSoldOut, registrationHref } from '@/src/lib/eventRegistration';
+import SoldOut from '@/src/components/SoldOut';
 import { removePublicationCover } from '@/src/lib/updatePublication';
 import { supabase } from '../../../lib/supabaseClient'; // Asegúrate de que esta ruta sea correcta
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -124,7 +126,7 @@ export default function EventsPage() {
     if (isEventExpired(event.fecha_programada)) {
       alert(t('alertExpired'));
     } else {
-      window.open(`/${locale}/events/${event.id}/register`, '_blank');
+      window.open(registrationHref(event.id, locale), '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -404,7 +406,7 @@ export default function EventsPage() {
                           {t('detailsButton')} <span aria-hidden="true">&rarr;</span>
                         </Link>
 
-                        {event.inscription && (
+                        {event.inscription && !isExpired && isSoldOut(event.id) ? <SoldOut /> : event.inscription && (
                           <button
                             onClick={() => handleRegisterClick(event)}
                             className={`btn-event ${isExpired ? 'btn-event-disabled' : 'btn-event-primary'}`}

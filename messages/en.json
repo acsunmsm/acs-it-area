@@ -20,14 +20,6 @@
     "visionTitle": "Vision",
     "visionText": "To become the leading student reference for scientific dissemination and professional development in the field of chemistry in Peru."
   },
-  "featuredEvent": {
-    "title": "Don't miss our next event!",
-    "noImage": "No image available",
-    "date": "Date: ",
-    "time": "Time: ",
-    "register": "Register Now!",
-    "details": "Learn more"
-  },
   "navbar": {
     "institutionalNav": "Chapter information",
     "primaryNav": "Main menu",
@@ -68,6 +60,9 @@
     "description": "If you see this message in English, localization works."
   },
   "homePage": {
+    "openEvents": "Events open for registration",
+    "showDescription": "Show description",
+    "hideDescription": "Hide description",
     "accreditationAlt": "ACS UNMSM SENAJU accreditation — view the full document",
     "accreditationText": "The ACS UNMSM Student Chapter is officially accredited and registered in the National Registry of Youth Organizations (RENOJ) through SENAJU, part of Peru’s Ministry of Education. This recognition strengthens our national presence and opens new opportunities and partnerships for scientific projects. It is a shared achievement made possible by our members, leadership team, mentors and the community supporting our mission.",
     "accreditationTitle": "Accredited by SENAJU",
@@ -228,6 +223,7 @@
     "noImage": "No image",
     "detailsButton": "Learn more",
     "registerButton": "Register",
+    "soldOut": "Fully booked",
     "expiredButton": "Expired",
     "editButton": "Edit",
     "deleteButton": "Delete",

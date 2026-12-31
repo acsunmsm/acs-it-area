@@ -1,0 +1,100 @@
+.agenda {
+  width: min(88%, 76rem);
+  margin: auto;
+  padding-block: clamp(2.5rem, 5vw, 5rem);
+  color: #251f20;
+  font: 300 1rem/1.5 Stolzl, sans-serif;
+}
+
+.agenda h2 {
+  margin: 0 0 1.6rem;
+  font: 500 clamp(1.45rem, 2.6vw, 2.1rem)/1.15 Stolzl, sans-serif;
+  letter-spacing: -.04em;
+}
+
+.agenda article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .8rem clamp(1.2rem, 3vw, 2.7rem);
+  padding-block: 1.5rem;
+  border-top: 1px solid #dfddec;
+}
+
+.agenda article:last-child { padding-bottom: 0; }
+.agenda img {
+  width: min(22%, 220px);
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.info time {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: .9rem;
+  color: #412bfd;
+  font-weight: 400;
+}
+.info time svg { flex: none; }
+.info h3 {
+  margin: .55rem 0 0;
+  font: 500 clamp(1.15rem, 2vw, 1.65rem)/1.25 Stolzl, sans-serif;
+  letter-spacing: -.03em;
+}
+.info a { color: #251f20; text-decoration: none; }
+.info a:hover { color: #412bfd; text-decoration: underline; text-underline-offset: .18em; }
+.info p { font: inherit; color: #514c63; margin: .4rem 0 0; }
+.register {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: .85rem 1.55rem;
+  background: #412bfd;
+  color: white;
+  font-weight: 400;
+  border-radius: 3rem;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.register:hover { background: #6fedee; color: #251f20; }
+.agenda :is(a, summary):focus-visible { outline: 3px solid #412bfd; outline-offset: 4px; }
+.description { flex: 0 0 100%; min-width: 0; }
+.description summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  list-style: none;
+  cursor: pointer;
+  color: #412bfd;
+  font-weight: 400;
+  font-size: .93rem;
+}
+.description summary::-webkit-details-marker,
+.description:not([open]) summary span:last-of-type,
+.description[open] summary span:first-of-type { display: none; }
+.description summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.description[open] svg { transform: scaleY(-1); }
+.description p {
+  margin: .5rem 0 1rem;
+  border-left: 3px solid #dedaff;
+  padding-left: clamp(1rem, 2vw, 2rem);
+  max-width: 78ch;
+  font: inherit;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .description svg { transition: transform .2s; }
+}
+@media (max-width: 640px) {
+  .agenda article { flex-flow: column nowrap; align-items: stretch; }
+  .description { flex: auto; }
+  .agenda img { width: 100%; }
+}

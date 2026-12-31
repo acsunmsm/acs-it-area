@@ -1,0 +1,10 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .55em 1em;
+  border-radius: 2rem;
+  background: #fff0f0;
+  color: #b42328;
+  font: 500 .87rem/1.4 Stolzl, sans-serif;
+}

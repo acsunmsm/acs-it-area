@@ -1,13 +1,19 @@
 import Navbar from '@/src/components/Navbar';
 import HeroCarousel from '@/src/components/HeroCarousel';
+import UpcomingEvents from './UpcomingEvents';
+import Anniversary from './Anniversary';
+import AnniversaryHero from './AnniversaryHero';
+import { anniversaryWeek } from './anniversaryWeek';
 import Footer from '@/src/components/Footer';
 import AwardsSection from '@/src/components/AwardsSection';
-import FeaturedEventPopup from '@/src/components/FeaturedEventPopup';
 import MascotaBot from '@/src/components/MascotaBot';
 import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { Link } from '@/src/i18n/navigation';
 import styles from './home-community.module.css';
+
+// Cambiar a false al finalizar la semana para restaurar la portada habitual.
+const showAnniversary = true;
 
 const acsChapters = [
   {
@@ -39,7 +45,13 @@ export default async function HomePage({ params }) {
   return (
     <main>
       <Navbar />
-      <HeroCarousel />
+      {showAnniversary ? (
+        <>
+          <AnniversaryHero lang={lang} />
+          <Anniversary days={anniversaryWeek(lang)} lang={lang} />
+        </>
+      ) : <HeroCarousel />}
+      <UpcomingEvents />
 
       <section className={styles.updates} aria-labelledby="updates-title">
         <div className={styles.updatesInner}>
@@ -175,7 +187,6 @@ export default async function HomePage({ params }) {
         </div>
       </section>
       <Footer />
-      <FeaturedEventPopup />
 
       {/* Asistente de bienvenida (mascota Carbonito). Abajo a la izquierda
           para no chocar con el botón de WhatsApp de la derecha. */}
